@@ -1,0 +1,1998 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GymTrack PL" />
+  <title>GymTrack PL — Planer i Dziennik Treningowy</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html, body {
+      font-family: 'Inter', sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col select-none">
+
+  <!-- GÓRNY NAGŁÓWEK -->
+  <header class="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80 px-4 pb-3" style="padding-top: calc(env(safe-area-inset-top, 0px) + 0.75rem);">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-lime-400 text-zinc-950 flex items-center justify-center font-black shadow-lg shadow-lime-400/20">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h2m14 0h2M5 7v6m14-6v6M7 10h10M7 6v8m10-8v8" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-base tracking-tight leading-none text-white">GymTrack <span class="text-lime-400">PL</span></h1>
+          <p class="text-[11px] text-zinc-400 mt-0.5 font-medium">Dziennik • Rozgrzewka • Progres</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Przełącznik profilu (Ty / Dziewczyna) -->
+        <button id="header-profile-pill" onclick="openProfileSwitcherModal()" class="px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-lime-400/50 text-xs font-extrabold text-zinc-200 flex items-center gap-1.5 active:scale-95 transition">
+          <span id="header-profile-dot" class="w-2 h-2 rounded-full bg-lime-400"></span>
+          <span id="header-profile-name" class="max-w-[95px] truncate">Mój profil</span>
+          <span class="text-zinc-500 text-[10px]">▼</span>
+        </button>
+
+        <!-- Pigułka stopera przerwy -->
+        <button id="header-timer-pill" onclick="openTimerModal()" class="hidden px-3 py-1.5 rounded-full bg-lime-400/15 border border-lime-400/40 text-lime-400 text-xs font-extrabold items-center gap-1.5 animate-pulse">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span id="header-timer-text">01:30</span>
+        </button>
+
+        <!-- Kopia zapasowa danych -->
+        <button onclick="openBackupModal()" title="Kopia zapasowa danych" class="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white active:scale-95 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- GŁÓWNY KONTENER TREŚCI -->
+  <main id="app-main" class="flex-1 max-w-xl w-full mx-auto px-4 pt-4 pb-28">
+    <!-- Renderowane dynamicznie -->
+  </main>
+
+  <!-- DOLNY PASEK NAWIGACJI -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-zinc-950/95 backdrop-blur-lg border-t border-zinc-800/90 px-2 pt-1.5" style="padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);">
+    <div class="max-w-xl mx-auto grid grid-cols-4 gap-1">
+      <button onclick="switchTab('plans')" data-tab="plans" class="nav-btn flex flex-col items-center justify-center py-2 rounded-2xl transition active:scale-95">
+        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        <span class="text-[11px] font-bold">Plan</span>
+      </button>
+
+      <button onclick="switchTab('workout')" data-tab="workout" class="nav-btn relative flex flex-col items-center justify-center py-2 rounded-2xl transition active:scale-95">
+        <span id="nav-active-dot" class="hidden absolute top-1.5 right-6 w-2 h-2 rounded-full bg-lime-400"></span>
+        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+        <span class="text-[11px] font-bold">Trening</span>
+      </button>
+
+      <button onclick="switchTab('history')" data-tab="history" class="nav-btn flex flex-col items-center justify-center py-2 rounded-2xl transition active:scale-95">
+        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="text-[11px] font-bold">Historia</span>
+      </button>
+
+      <button onclick="switchTab('progress')" data-tab="progress" class="nav-btn flex flex-col items-center justify-center py-2 rounded-2xl transition active:scale-95">
+        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+        </svg>
+        <span class="text-[11px] font-bold">Progres</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL SYSTEMOWY -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 pb-24" onclick="if(event.target.id==='modal-backdrop') closeModal()">
+    <div id="modal-panel" class="w-full max-w-lg bg-zinc-900 border border-zinc-800 rounded-3xl p-5 pb-6 max-h-[78vh] overflow-y-auto shadow-2xl">
+      <!-- Zawartość modalu -->
+    </div>
+  </div>
+
+  <!-- KONTENER POWIADOMIEŃ TOAST -->
+  <div id="toast-container" class="fixed top-16 left-4 right-4 z-50 max-w-md mx-auto pointer-events-none flex flex-col gap-2"></div>
+
+  <script>
+    const PROFILES_META_KEY = 'gymtrack_pl_profiles_v1';
+    const STORAGE_KEY_PREFIX = 'gymtrack_pl_profile_data_';
+    const LEGACY_STORAGE_KEY = 'gymtrack_pl_state_v2';
+
+    let profilesMeta = {
+      activeProfileId: 'prof_me',
+      profiles: [
+        { id: 'prof_me', name: 'Mój profil', color: 'lime', preset: 'standard' },
+        { id: 'prof_her', name: 'Dziewczyna', color: 'pink', preset: 'glutes_fbw' }
+      ]
+    };
+
+    const DEFAULT_EXERCISE_LIBRARY = [
+      // Klatka piersiowa
+      { id: 'ex_bench_flat', name: 'Wyciskanie sztangi na ławce płaskiej', group: 'Klatka piersiowa' },
+      { id: 'ex_db_incline', name: 'Wyciskanie hantli na ławce skośnej (+30°)', group: 'Klatka piersiowa' },
+      { id: 'ex_db_flat', name: 'Wyciskanie hantli na ławce płaskiej', group: 'Klatka piersiowa' },
+      { id: 'ex_dips', name: 'Pompki na poręczach (Dipy)', group: 'Klatka piersiowa' },
+      // Plecy
+      { id: 'ex_pullups', name: 'Podciąganie na drążku nachwytem', group: 'Plecy' },
+      { id: 'ex_bb_row', name: 'Wiosłowanie sztangą w opadzie tułowia', group: 'Plecy' },
+      { id: 'ex_db_row', name: 'Wiosłowanie hantlem w oparciu o ławkę', group: 'Plecy' },
+      { id: 'ex_lat_pulldown', name: 'Ściąganie drążka wyciągu górnego do klatki', group: 'Plecy' },
+      { id: 'ex_cable_row', name: 'Przyciąganie uchwytu wyciągu dolnego siedząc', group: 'Plecy' },
+      // Barki
+      { id: 'ex_ohp', name: 'Wyciskanie żołnierskie sztangi stojąc (OHP)', group: 'Barki' },
+      { id: 'ex_db_shoulder', name: 'Wyciskanie hantli nad głowę siedząc', group: 'Barki' },
+      { id: 'ex_lat_raise', name: 'Wznosy hantli bokiem', group: 'Barki' },
+      { id: 'ex_rear_delt', name: 'Odwrotne rozpiętki z hantlami w opadzie', group: 'Barki' },
+      // Biceps & Triceps
+      { id: 'ex_bb_curl', name: 'Uginanie ramion ze sztangą łamaną stojąc', group: 'Biceps' },
+      { id: 'ex_db_curl', name: 'Uginanie ramion z hantlami z supinacją', group: 'Biceps' },
+      { id: 'ex_skullcrusher', name: 'Wyciskanie francuskie sztangą łamaną leżąc', group: 'Triceps' },
+      // Nogi
+      { id: 'ex_squat', name: 'Przysiad ze sztangą na plecach (High-Bar)', group: 'Nogi' },
+      { id: 'ex_goblet', name: 'Przysiad Goblet z hantlem', group: 'Nogi' },
+      { id: 'ex_rdl', name: 'Rumuński martwy ciąg ze sztangą (RDL)', group: 'Nogi' },
+      { id: 'ex_bulgarian', name: 'Przysiady bułgarskie z hantlami', group: 'Nogi' },
+      { id: 'ex_calf_raise', name: 'Wspięcia na palce stojąc', group: 'Nogi' },
+      // Core
+      { id: 'ex_plank', name: 'Deska (Plank) + Dead Bug', group: 'Core' }
+    ];
+
+    // Baza ćwiczeń pogrupowana partiami mięśniowymi
+    function createDefaultState(preset = 'standard') {
+      const now = Date.now();
+      const dayMs = 86400000;
+
+      if (preset === 'glutes_fbw') {
+        return {
+          currentTab: 'plans',
+          exerciseLibrary: [
+            ...DEFAULT_EXERCISE_LIBRARY,
+            { id: 'ex_hip_thrust', name: 'Hip Thrust ze sztangą na ławce', group: 'Nogi' },
+            { id: 'ex_cable_kickback', name: 'Odwodzenie / wyprost nogi na wyciągu dolnym', group: 'Nogi' },
+            { id: 'ex_abductor', name: 'Odwodzenie nóg na maszynie (Pośladki)', group: 'Nogi' }
+          ],
+          plans: [
+            {
+              id: 'plan_her_lower',
+              name: 'Dzień 1 • Dół ciała & Pośladki',
+              exercises: [
+                { id: 'he_1', exerciseId: 'ex_hip_thrust', name: 'Hip Thrust ze sztangą na ławce', group: 'Nogi', targetSets: 4, targetReps: '8-12' },
+                { id: 'he_2', exerciseId: 'ex_rdl', name: 'Rumuński martwy ciąg ze sztangą (RDL)', group: 'Nogi', targetSets: 3, targetReps: '10-12' },
+                { id: 'he_3', exerciseId: 'ex_bulgarian', name: 'Przysiady bułgarskie z hantlami', group: 'Nogi', targetSets: 3, targetReps: '10 / noga' },
+                { id: 'he_4', exerciseId: 'ex_abductor', name: 'Odwodzenie nóg na maszynie (Pośladki)', group: 'Nogi', targetSets: 3, targetReps: '15' }
+              ]
+            },
+            {
+              id: 'plan_her_upper',
+              name: 'Dzień 2 • Góra ciała & Plecy',
+              exercises: [
+                { id: 'he_5', exerciseId: 'ex_lat_pulldown', name: 'Ściąganie drążka wyciągu górnego do klatki', group: 'Plecy', targetSets: 3, targetReps: '10-12' },
+                { id: 'he_6', exerciseId: 'ex_db_incline', name: 'Wyciskanie hantli na ławce skośnej (+30°)', group: 'Klatka piersiowa', targetSets: 3, targetReps: '10-12' },
+                { id: 'he_7', exerciseId: 'ex_db_row', name: 'Wiosłowanie hantlem w oparciu o ławkę', group: 'Plecy', targetSets: 3, targetReps: '10-12' },
+                { id: 'he_8', exerciseId: 'ex_lat_raise', name: 'Wznosy hantli bokiem', group: 'Barki', targetSets: 3, targetReps: '12-15' },
+                { id: 'he_9', exerciseId: 'ex_plank', name: 'Deska (Plank) + Dead Bug', group: 'Core', targetSets: 3, targetReps: '45s' }
+              ]
+            },
+            {
+              id: 'plan_her_fbw',
+              name: 'Dzień 3 • FBW Całe ciało',
+              exercises: [
+                { id: 'he_10', exerciseId: 'ex_goblet', name: 'Przysiad Goblet z hantlem', group: 'Nogi', targetSets: 3, targetReps: '12' },
+                { id: 'he_11', exerciseId: 'ex_hip_thrust', name: 'Hip Thrust ze sztangą na ławce', group: 'Nogi', targetSets: 3, targetReps: '12' },
+                { id: 'he_12', exerciseId: 'ex_cable_row', name: 'Przyciąganie uchwytu wyciągu dolnego siedząc', group: 'Plecy', targetSets: 3, targetReps: '12' },
+                { id: 'he_13', exerciseId: 'ex_db_shoulder', name: 'Wyciskanie hantli nad głowę siedząc', group: 'Barki', targetSets: 3, targetReps: '10-12' }
+              ]
+            }
+          ],
+          history: [],
+          activeWorkout: null,
+          selectedProgressPlanId: 'plan_her_lower',
+          warmupChecklist: {},
+          warmupExpanded: true,
+          restTimer: { active: false, remainingSec: 0, defaultDuration: 90, intervalId: null },
+          workoutClockInterval: null
+        };
+      }
+
+      return {
+        currentTab: 'plans',
+        exerciseLibrary: [...DEFAULT_EXERCISE_LIBRARY],
+        plans: [
+          {
+            id: 'plan_push',
+            name: 'Dzień 1 • PUSH (Klata, Barki, Triceps)',
+            exercises: [
+              { id: 'pe_1', exerciseId: 'ex_bench_flat', name: 'Wyciskanie sztangi na ławce płaskiej', group: 'Klatka piersiowa', targetSets: 4, targetReps: '6-8' },
+              { id: 'pe_2', exerciseId: 'ex_db_incline', name: 'Wyciskanie hantli na ławce skośnej (+30°)', group: 'Klatka piersiowa', targetSets: 3, targetReps: '8-10' },
+              { id: 'pe_3', exerciseId: 'ex_ohp', name: 'Wyciskanie żołnierskie sztangi stojąc (OHP)', group: 'Barki', targetSets: 3, targetReps: '8-10' },
+              { id: 'pe_4', exerciseId: 'ex_lat_raise', name: 'Wznosy hantli bokiem', group: 'Barki', targetSets: 3, targetReps: '12-15' },
+              { id: 'pe_5', exerciseId: 'ex_skullcrusher', name: 'Wyciskanie francuskie sztangą łamaną leżąc', group: 'Triceps', targetSets: 3, targetReps: '10-12' }
+            ]
+          },
+          {
+            id: 'plan_pull',
+            name: 'Dzień 2 • PULL (Plecy, Biceps, Tył barku)',
+            exercises: [
+              { id: 'pe_6', exerciseId: 'ex_pullups', name: 'Podciąganie na drążku nachwytem', group: 'Plecy', targetSets: 4, targetReps: '6-10' },
+              { id: 'pe_7', exerciseId: 'ex_bb_row', name: 'Wiosłowanie sztangą w opadzie tułowia', group: 'Plecy', targetSets: 3, targetReps: '8-10' },
+              { id: 'pe_8', exerciseId: 'ex_db_row', name: 'Wiosłowanie hantlem w oparciu o ławkę', group: 'Plecy', targetSets: 3, targetReps: '10-12' },
+              { id: 'pe_9', exerciseId: 'ex_rear_delt', name: 'Odwrotne rozpiętki z hantlami w opadzie', group: 'Barki', targetSets: 3, targetReps: '12-15' },
+              { id: 'pe_10', exerciseId: 'ex_bb_curl', name: 'Uginanie ramion ze sztangą łamaną stojąc', group: 'Biceps', targetSets: 3, targetReps: '8-12' }
+            ]
+          },
+          {
+            id: 'plan_legs',
+            name: 'Dzień 3 • LEGS (Nogi i Core)',
+            exercises: [
+              { id: 'pe_11', exerciseId: 'ex_squat', name: 'Przysiad ze sztangą na plecach (High-Bar)', group: 'Nogi', targetSets: 4, targetReps: '6-8' },
+              { id: 'pe_12', exerciseId: 'ex_rdl', name: 'Rumuński martwy ciąg ze sztangą (RDL)', group: 'Nogi', targetSets: 3, targetReps: '8-10' },
+              { id: 'pe_13', exerciseId: 'ex_bulgarian', name: 'Przysiady bułgarskie z hantlami', group: 'Nogi', targetSets: 3, targetReps: '10 / noga' },
+              { id: 'pe_14', exerciseId: 'ex_calf_raise', name: 'Wspięcia na palce stojąc', group: 'Nogi', targetSets: 3, targetReps: '12-15' },
+              { id: 'pe_15', exerciseId: 'ex_plank', name: 'Deska (Plank) + Dead Bug', group: 'Core', targetSets: 3, targetReps: '45s' }
+            ]
+          }
+        ],
+        history: [
+          {
+            id: 'w_demo_1',
+            planId: 'plan_push',
+            planName: 'Dzień 1 • PUSH (Klata, Barki, Triceps)',
+            date: new Date(now - 7 * dayMs).toISOString(),
+            durationMin: 56,
+            exercises: [
+              {
+                exerciseId: 'ex_bench_flat',
+                name: 'Wyciskanie sztangi na ławce płaskiej',
+                group: 'Klatka piersiowa',
+                sets: [
+                  { weight: 80, reps: 8, done: true },
+                  { weight: 82.5, reps: 7, done: true },
+                  { weight: 82.5, reps: 6, done: true },
+                  { weight: 80, reps: 7, done: true }
+                ]
+              },
+              {
+                exerciseId: 'ex_db_incline',
+                name: 'Wyciskanie hantli na ławce skośnej (+30°)',
+                group: 'Klatka piersiowa',
+                sets: [
+                  { weight: 28, reps: 10, done: true },
+                  { weight: 28, reps: 9, done: true },
+                  { weight: 28, reps: 8, done: true }
+                ]
+              },
+              {
+                exerciseId: 'ex_ohp',
+                name: 'Wyciskanie żołnierskie sztangi stojąc (OHP)',
+                group: 'Barki',
+                sets: [
+                  { weight: 47.5, reps: 8, done: true },
+                  { weight: 47.5, reps: 8, done: true },
+                  { weight: 47.5, reps: 7, done: true }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'w_demo_2',
+            planId: 'plan_legs',
+            planName: 'Dzień 3 • LEGS (Nogi i Core)',
+            date: new Date(now - 3 * dayMs).toISOString(),
+            durationMin: 58,
+            exercises: [
+              {
+                exerciseId: 'ex_squat',
+                name: 'Przysiad ze sztangą na plecach (High-Bar)',
+                group: 'Nogi',
+                sets: [
+                  { weight: 100, reps: 8, done: true },
+                  { weight: 105, reps: 7, done: true },
+                  { weight: 105, reps: 6, done: true },
+                  { weight: 100, reps: 7, done: true }
+                ]
+              },
+              {
+                exerciseId: 'ex_rdl',
+                name: 'Rumuński martwy ciąg ze sztangą (RDL)',
+                group: 'Nogi',
+                sets: [
+                  { weight: 95, reps: 10, done: true },
+                  { weight: 100, reps: 9, done: true },
+                  { weight: 100, reps: 8, done: true }
+                ]
+              }
+            ]
+          }
+        ],
+        activeWorkout: null,
+        selectedProgressPlanId: 'plan_push',
+        warmupChecklist: {},
+        warmupExpanded: true,
+        restTimer: {
+          active: false,
+          remainingSec: 0,
+          defaultDuration: 90,
+          intervalId: null
+        },
+        workoutClockInterval: null
+      };
+    }
+
+    let state = null;
+
+    function getActiveProfileObj() {
+      return profilesMeta.profiles.find(p => p.id === profilesMeta.activeProfileId) || profilesMeta.profiles[0];
+    }
+
+    function saveProfilesMeta() {
+      try {
+        localStorage.setItem(PROFILES_META_KEY, JSON.stringify(profilesMeta));
+      } catch (e) {}
+    }
+
+    function loadProfileState(profileObj) {
+      if (state && state.workoutClockInterval) clearInterval(state.workoutClockInterval);
+      if (state && state.restTimer && state.restTimer.intervalId) clearInterval(state.restTimer.intervalId);
+
+      const storageKey = STORAGE_KEY_PREFIX + profileObj.id;
+      try {
+        let raw = localStorage.getItem(storageKey);
+        if (!raw && profileObj.id === 'prof_me') {
+          raw = localStorage.getItem(LEGACY_STORAGE_KEY);
+        }
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...createDefaultState(profileObj.preset || 'standard'),
+            ...parsed,
+            warmupChecklist: parsed.warmupChecklist || {},
+            warmupExpanded: typeof parsed.warmupExpanded === 'boolean' ? parsed.warmupExpanded : true,
+            restTimer: {
+              active: false,
+              remainingSec: 0,
+              defaultDuration: (parsed.restTimer && parsed.restTimer.defaultDuration) || 90,
+              intervalId: null
+            },
+            workoutClockInterval: null
+          };
+        } else {
+          state = createDefaultState(profileObj.preset || 'standard');
+        }
+      } catch (e) {
+        state = createDefaultState(profileObj.preset || 'standard');
+      }
+      saveState();
+      render();
+      if (state.activeWorkout) {
+        startWorkoutClock();
+      }
+    }
+
+    function switchProfile(profileId) {
+      const target = profilesMeta.profiles.find(p => p.id === profileId);
+      if (!target) return;
+      profilesMeta.activeProfileId = target.id;
+      saveProfilesMeta();
+      loadProfileState(target);
+      closeModal();
+      showToast(`Przełączono na profil: ${target.name}`);
+    }
+
+    function openProfileSwitcherModal() {
+      const active = getActiveProfileObj();
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-extrabold text-white">Wybierz profil treningowy</h3>
+              <p class="text-[11px] text-zinc-400 mt-0.5">Każdy profil ma oddzielny plan, historię i progres</p>
+            </div>
+            <button onclick="closeModal()" class="p-2 rounded-xl bg-zinc-800 text-zinc-400">✕</button>
+          </div>
+
+          <div class="space-y-2">
+            ${profilesMeta.profiles.map(p => {
+              const isCurrent = p.id === active.id;
+              const dotColor = p.color === 'pink' ? 'bg-pink-400' : 'bg-lime-400';
+              return `
+                <div class="p-3 rounded-2xl border flex items-center justify-between gap-2 ${isCurrent ? 'bg-lime-400/10 border-lime-400/50' : 'bg-zinc-950 border-zinc-800'}">
+                  <button onclick="switchProfile('${p.id}')" class="flex-1 text-left flex items-center gap-2.5">
+                    <span class="w-3 h-3 rounded-full ${dotColor} shrink-0"></span>
+                    <div>
+                      <div class="text-sm font-extrabold text-white">${escapeHtml(p.name)}</div>
+                      <div class="text-[11px] text-zinc-400">${isCurrent ? 'Aktywny teraz' : 'Kliknij, aby przełączyć'}</div>
+                    </div>
+                  </button>
+                  <button onclick="renameProfilePrompt('${p.id}')" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 text-xs font-bold text-zinc-300">
+                    Zmień imię
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="pt-2 border-t border-zinc-800 space-y-2">
+            <label class="block text-xs font-bold text-zinc-400">Dodaj kolejną osobę (np. imię)</label>
+            <div class="flex gap-2">
+              <input id="new-profile-name" type="text" placeholder="np. Kasia" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+              <button onclick="createNewProfile()" class="px-3.5 py-2 rounded-xl bg-lime-400 text-zinc-950 font-extrabold text-xs">+ Dodaj</button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function renameProfilePrompt(profileId) {
+      const p = profilesMeta.profiles.find(item => item.id === profileId);
+      if (!p) return;
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-white">Zmień nazwę profilu</h3>
+            <button onclick="openProfileSwitcherModal()" class="p-2 rounded-xl bg-zinc-800 text-zinc-400">✕</button>
+          </div>
+          <input id="edit-profile-name" type="text" value="${escapeHtml(p.name)}" onkeydown="if(event.key==='Enter') saveProfileName('${p.id}')" class="w-full bg-zinc-950 border border-zinc-800 rounded-2xl px-4 py-3 text-sm font-bold text-white" />
+          <button onclick="saveProfileName('${p.id}')" class="w-full py-3.5 rounded-2xl bg-lime-400 text-zinc-950 font-extrabold text-sm">Zapisz imię</button>
+        </div>
+      `);
+      setTimeout(() => document.getElementById('edit-profile-name')?.focus(), 100);
+    }
+
+    function saveProfileName(profileId) {
+      const val = document.getElementById('edit-profile-name').value.trim();
+      const p = profilesMeta.profiles.find(item => item.id === profileId);
+      if (!p || !val) return;
+      p.name = val;
+      saveProfilesMeta();
+      render();
+      openProfileSwitcherModal();
+      showToast(`Zaktualizowano nazwę: ${val}`);
+    }
+
+    function createNewProfile() {
+      const val = document.getElementById('new-profile-name').value.trim();
+      if (!val) {
+        showToast('Wpisz imię nowego profilu', 'error');
+        return;
+      }
+      const newProf = {
+        id: 'prof_' + Date.now(),
+        name: val,
+        color: 'pink',
+        preset: 'glutes_fbw'
+      };
+      profilesMeta.profiles.push(newProf);
+      saveProfilesMeta();
+      switchProfile(newProf.id);
+    }
+
+    function initApp() {
+      try {
+        const rawMeta = localStorage.getItem(PROFILES_META_KEY);
+        if (rawMeta) {
+          const parsedMeta = JSON.parse(rawMeta);
+          if (parsedMeta && Array.isArray(parsedMeta.profiles) && parsedMeta.profiles.length > 0) {
+            profilesMeta = parsedMeta;
+          }
+        }
+      } catch (e) {}
+      saveProfilesMeta();
+      loadProfileState(getActiveProfileObj());
+    }
+
+    function saveState() {
+      try {
+        const activeProf = getActiveProfileObj();
+        const storageKey = STORAGE_KEY_PREFIX + activeProf.id;
+        const toSave = {
+          currentTab: state.currentTab,
+          exerciseLibrary: state.exerciseLibrary,
+          plans: state.plans,
+          history: state.history,
+          activeWorkout: state.activeWorkout,
+          selectedProgressPlanId: state.selectedProgressPlanId,
+          warmupChecklist: state.warmupChecklist || {},
+          warmupExpanded: Boolean(state.warmupExpanded),
+          restTimer: {
+            defaultDuration: state.restTimer.defaultDuration
+          }
+        };
+        localStorage.setItem(storageKey, JSON.stringify(toSave));
+      } catch (e) {}
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function formatDatePL(isoStr) {
+      const d = new Date(isoStr);
+      return d.toLocaleDateString('pl-PL', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function formatMMSS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const mins = String(Math.floor(s / 60)).padStart(2, '0');
+      const secs = String(s % 60).padStart(2, '0');
+      return `${mins}:${secs}`;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const colorClass = type === 'error'
+        ? 'bg-rose-950/95 border-rose-500/60 text-rose-200'
+        : 'bg-zinc-900/95 border-lime-400/60 text-zinc-100';
+      el.className = `${colorClass} border px-4 py-3 rounded-2xl shadow-xl backdrop-blur-md text-xs font-bold flex items-center gap-2 transition-all duration-300`;
+      el.innerHTML = `<span class="w-2 h-2 rounded-full ${type === 'error' ? 'bg-rose-400' : 'bg-lime-400'} shrink-0"></span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 2600);
+    }
+
+    function openModal(htmlContent) {
+      const backdrop = document.getElementById('modal-backdrop');
+      const panel = document.getElementById('modal-panel');
+      panel.innerHTML = htmlContent;
+      backdrop.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modal-backdrop');
+      if (backdrop) backdrop.classList.add('hidden');
+    }
+
+    function switchTab(tabName) {
+      state.currentTab = tabName;
+      saveState();
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function getPreviousExercisePerformance(planId, exerciseId, exerciseName) {
+      const sorted = [...state.history].sort((a, b) => new Date(b.date) - new Date(a.date));
+      for (const w of sorted) {
+        if (planId && w.planId !== planId) continue;
+        const found = w.exercises.find(e => (exerciseId && e.exerciseId === exerciseId) || e.name === exerciseName);
+        if (found && found.sets && found.sets.length > 0) {
+          return { date: w.date, exercise: found };
+        }
+      }
+      for (const w of sorted) {
+        const found = w.exercises.find(e => (exerciseId && e.exerciseId === exerciseId) || e.name === exerciseName);
+        if (found && found.sets && found.sets.length > 0) {
+          return { date: w.date, exercise: found };
+        }
+      }
+      return null;
+    }
+
+    function getMaxWeight(sets) {
+      if (!sets || sets.length === 0) return 0;
+      return Math.max(...sets.map(s => parseFloat(s.weight) || 0));
+    }
+
+    function calcVolume(sets) {
+      if (!sets || sets.length === 0) return 0;
+      return sets.reduce((sum, s) => sum + ((parseFloat(s.weight) || 0) * (parseInt(s.reps, 10) || 0)), 0);
+    }
+
+    /**
+     * =========================================================================
+     * ASYSTENT ROZGRZEWKI WG MICHAELA BOYLE'A („STAW PO STAWIE” — STR. 64-65)
+     * =========================================================================
+     */
+    const BOYLE_JOINT_TABLE = [
+      { joint: 'Staw skokowy', need: 'Mobilność', focus: 'Ochrona kolana przed przeciążeniem' },
+      { joint: 'Staw kolanowy', need: 'Stabilność', focus: 'Kontrola osi kolana w przysiadzie i wykroku' },
+      { joint: 'Staw biodrowy', need: 'Mobilność', focus: 'Ochrona odcinka lędźwiowego przed kompensacją' },
+      { joint: 'Kręgosłup lędźwiowy', need: 'Stabilność', focus: 'Neutralna miednica i napięcie Core' },
+      { joint: 'Kręgosłup piersiowy', need: 'Mobilność', focus: 'Wyprost i rotacja — ochrona szyi i barków' },
+      { joint: 'Staw ramienny', need: 'Stabilność', focus: 'Kontrola łopatki i stożka rotatorów' }
+    ];
+
+    function buildBoyleWarmupForPlan(plan) {
+      const exercises = (plan && plan.exercises) ? plan.exercises : [];
+      const groups = exercises.map(e => e.group);
+      const hasLegs = groups.includes('Nogi');
+      const hasUpperPush = groups.includes('Klatka piersiowa') || groups.includes('Barki') || groups.includes('Triceps');
+      const hasUpperPull = groups.includes('Plecy') || groups.includes('Biceps');
+
+      // Etap 1: Rolowanie wałkiem piankowym (str. 65)
+      const foamRolling = [];
+      if (hasLegs) {
+        foamRolling.push(
+          { id: 'fr_quads', title: 'Rolowanie mięśni czworogłowych i zginaczy biodra (60s / strona)', desc: 'Rozluźnienie tkanek przed rozciąganiem na skrzyni.' },
+          { id: 'fr_glutes', title: 'Rolowanie pośladków i pasma biodrowo-piszczelowego (45s / strona)', desc: 'Przygotowanie stawu biodrowego do pełnego zakresu ruchu.' }
+        );
+      }
+      if (hasUpperPush || hasUpperPull) {
+        foamRolling.push(
+          { id: 'fr_thoracic', title: 'Rolowanie odcinka piersiowego kręgosłupa na wałku (8–10 powolnych przejść)', desc: 'Przywrócenie wyprostu piersiowego (Tabela 5.1: kręgosłup piersiowy = mobilność).' },
+          { id: 'fr_lats', title: 'Rolowanie mięśnia najszerszego grzbietu i tylnej części barku (45s / strona)', desc: 'Ułatwia pełne uniesienie ramion nad głowę bez wyginania lędźwi.' }
+        );
+      }
+      if (foamRolling.length === 0) {
+        foamRolling.push(
+          { id: 'fr_gen', title: 'Rolowanie odcinka piersiowego i pośladków (2 min)', desc: 'Ogólne przygotowanie tkanek przed ruchem.' }
+        );
+      }
+
+      // Etap 2: Mobilność i aktywacja stawów mobilnych (str. 64-65)
+      const mobilityDrills = [];
+      if (hasLegs) {
+        mobilityDrills.push(
+          {
+            id: 'mob_box_hip',
+            jointTag: 'Staw biodrowy • Mobilność',
+            title: 'Rozciąganie zginaczy stawu biodrowego z użyciem skrzyni 15 cm (2 × 25s / strona)',
+            desc: 'Ustaw ciało pod kątem 45° do niskiego podwyższenia (15 cm), postaw przednią stopę szerzej na skrzyni (wymusza rotację wewnętrzną tylnego biodra) i lekko podwiń miednicę w tyłopochylenie.'
+          },
+          {
+            id: 'mob_ankle_wall',
+            jointTag: 'Staw skokowy • Mobilność',
+            title: 'Mobilizacja stawu skokowego przy ścianie (2 × 10 powt. / noga)',
+            desc: 'Wypychaj kolano w przód nad palce bez odrywania pięty — chroni staw kolanowy.'
+          }
+        );
+      }
+      if (hasUpperPush || hasUpperPull) {
+        mobilityDrills.push(
+          {
+            id: 'mob_thor_rot',
+            jointTag: 'Kręgosłup piersiowy • Mobilność',
+            title: 'Rotacje odcinka piersiowego w klęku podpartym (2 × 8 powt. / strona)',
+            desc: 'Utrzymuj stabilny odcinek lędźwiowy, rotuj wyłącznie klatkę piersiową.'
+          },
+          {
+            id: 'mob_scap_stab',
+            jointTag: 'Staw ramienny • Stabilność',
+            title: 'Aktywacja łopatki: T-Y-W / Face Pull + rotacje zewnętrzne (2 × 10 powt.)',
+            desc: 'Ustawia stabilną bazę łopatki pod wyciskanie i wiosłowanie.'
+          }
+        );
+      }
+      if (hasLegs) {
+        mobilityDrills.push(
+          {
+            id: 'mob_core_stab',
+            jointTag: 'Kręgosłup lędźwiowy • Stabilność',
+            title: 'Dead Bug + Glute Bridge z pauzą (2 × 8 powt.)',
+            desc: 'Aktywacja pośladków i stabilizacja lędźwi przed podejściem pod sztangę.'
+          }
+        );
+      }
+
+      // Etap 3: Serie wstępne (Ramping) pod 1. ćwiczenie z planu
+      const firstEx = exercises[0] || null;
+      const rampSets = [];
+      if (firstEx) {
+        const prev = getPreviousExercisePerformance(plan.id || plan.planId, firstEx.exerciseId, firstEx.name);
+        const topWeight = prev ? getMaxWeight(prev.exercise.sets) : 0;
+        const round25 = val => Math.max(20, Math.round(val / 2.5) * 2.5);
+
+        if (topWeight >= 30) {
+          rampSets.push(
+            { id: 'ramp_1', label: 'Seria wstępna 1 (tor ruchu)', weight: `${round25(topWeight * 0.4)} kg`, reps: '10 powt.' },
+            { id: 'ramp_2', label: 'Seria wstępna 2 (~65% celu)', weight: `${round25(topWeight * 0.65)} kg`, reps: '5 powt.' },
+            { id: 'ramp_3', label: 'Seria wstępna 3 (~85% celu)', weight: `${round25(topWeight * 0.85)} kg`, reps: '2 powt.' }
+          );
+        } else {
+          rampSets.push(
+            { id: 'ramp_1', label: 'Seria wstępna 1 (lekka)', weight: '50% ciężaru', reps: '10 powt.' },
+            { id: 'ramp_2', label: 'Seria wstępna 2 (dogrzanie)', weight: '75% ciężaru', reps: '4 powt.' }
+          );
+        }
+      }
+
+      return { foamRolling, mobilityDrills, firstEx, rampSets };
+    }
+
+    let currentWarmupModalPlanId = null;
+
+    function toggleWarmupCheckItem(key) {
+      if (!state.warmupChecklist) state.warmupChecklist = {};
+      state.warmupChecklist[key] = !state.warmupChecklist[key];
+      saveState();
+      const modalBackdrop = document.getElementById('modal-backdrop');
+      if (modalBackdrop && !modalBackdrop.classList.contains('hidden') && currentWarmupModalPlanId) {
+        openWarmupProtocolModal(currentWarmupModalPlanId);
+      } else {
+        render();
+      }
+    }
+
+    function toggleLiveWarmupBox() {
+      state.warmupExpanded = !state.warmupExpanded;
+      saveState();
+      render();
+    }
+
+    function renderBoyleWarmupStepsHtml(planId, w) {
+      if (!state.warmupChecklist) state.warmupChecklist = {};
+      return `
+        <div class="space-y-3">
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-lime-400">1. Rolowanie wałkiem piankowym (2 min)</div>
+            ${w.foamRolling.map(item => {
+              const key = `${planId}_${item.id}`;
+              const checked = Boolean(state.warmupChecklist[key]);
+              return `
+                <div onclick="toggleWarmupCheckItem('${key}')" class="cursor-pointer p-2.5 rounded-2xl border flex items-start gap-2.5 transition ${checked ? 'bg-lime-400/10 border-lime-400/40' : 'bg-zinc-950 border-zinc-800'}">
+                  <span class="mt-0.5 w-5 h-5 rounded-md flex items-center justify-center text-xs font-black shrink-0 ${checked ? 'bg-lime-400 text-zinc-950' : 'bg-zinc-800 text-zinc-500'}">✓</span>
+                  <div>
+                    <div class="text-xs font-bold text-white">${escapeHtml(item.title)}</div>
+                    <div class="text-[11px] text-zinc-400 mt-0.5">${escapeHtml(item.desc)}</div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-lime-400">2. Mobilność i aktywacja „Staw po stawie” (4 min)</div>
+            ${w.mobilityDrills.map(item => {
+              const key = `${planId}_${item.id}`;
+              const checked = Boolean(state.warmupChecklist[key]);
+              return `
+                <div onclick="toggleWarmupCheckItem('${key}')" class="cursor-pointer p-2.5 rounded-2xl border flex items-start gap-2.5 transition ${checked ? 'bg-lime-400/10 border-lime-400/40' : 'bg-zinc-950 border-zinc-800'}">
+                  <span class="mt-0.5 w-5 h-5 rounded-md flex items-center justify-center text-xs font-black shrink-0 ${checked ? 'bg-lime-400 text-zinc-950' : 'bg-zinc-800 text-zinc-500'}">✓</span>
+                  <div>
+                    <span class="inline-block px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] font-extrabold text-lime-300 mb-1">${escapeHtml(item.jointTag)}</span>
+                    <div class="text-xs font-bold text-white">${escapeHtml(item.title)}</div>
+                    <div class="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">${escapeHtml(item.desc)}</div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          ${w.firstEx && w.rampSets.length > 0 ? `
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-lime-400">3. Serie wstępne pod: ${escapeHtml(w.firstEx.name)}</div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                ${w.rampSets.map(r => {
+                  const key = `${planId}_${r.id}`;
+                  const checked = Boolean(state.warmupChecklist[key]);
+                  return `
+                    <div onclick="toggleWarmupCheckItem('${key}')" class="cursor-pointer p-2.5 rounded-xl border flex items-center justify-between transition ${checked ? 'bg-lime-400/10 border-lime-400/40' : 'bg-zinc-950 border-zinc-800'}">
+                      <div>
+                        <div class="text-[10px] text-zinc-400">${escapeHtml(r.label)}</div>
+                        <div class="text-xs font-black text-white mt-0.5">${escapeHtml(r.weight)} <span class="text-lime-400">× ${escapeHtml(r.reps)}</span></div>
+                      </div>
+                      <span class="w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-black ${checked ? 'bg-lime-400 text-zinc-950' : 'bg-zinc-800 text-zinc-500'}">✓</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function openWarmupProtocolModal(planId) {
+      currentWarmupModalPlanId = planId;
+      const plan = state.plans.find(p => p.id === planId);
+      if (!plan) return;
+      const w = buildBoyleWarmupForPlan(plan);
+
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-lime-400">Metoda „Staw po stawie”</span>
+              <h3 class="text-base font-extrabold text-white mt-0.5">Rozgrzewka: ${escapeHtml(plan.name)}</h3>
+            </div>
+            <button onclick="currentWarmupModalPlanId=null; closeModal()" class="p-2 rounded-xl bg-zinc-800 text-zinc-400">✕</button>
+          </div>
+
+          ${renderBoyleWarmupStepsHtml(plan.id, w)}
+
+          <!-- Tabela potrzeb stawów -->
+          <details class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3">
+            <summary class="text-xs font-extrabold text-zinc-300 cursor-pointer">Potrzeby stawów (Mobilność vs Stabilność)</summary>
+            <div class="mt-2.5 divide-y divide-zinc-800/80 text-xs">
+              ${BOYLE_JOINT_TABLE.map(row => `
+                <div class="py-1.5 flex items-center justify-between gap-2">
+                  <span class="font-bold text-zinc-200">${row.joint}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${row.need === 'Mobilność' ? 'bg-lime-400/15 text-lime-400' : 'bg-sky-400/15 text-sky-300'}">${row.need}</span>
+                </div>
+              `).join('')}
+            </div>
+          </details>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="currentWarmupModalPlanId=null; closeModal()" class="py-3 rounded-2xl bg-zinc-800 text-xs font-bold text-zinc-300">Zamknij</button>
+            <button onclick="currentWarmupModalPlanId=null; closeModal(); startWorkout('${plan.id}')" class="py-3 rounded-2xl bg-lime-400 text-zinc-950 text-xs font-extrabold">Rozpocznij trening →</button>
+          </div>
+        </div>
+      `);
+    }
+
+    /**
+     * =========================================================================
+     * ZAKŁADKA 1: PLAN TRENINGOWY
+     * =========================================================================
+     */
+    function renderPlansTab() {
+      const activeBanner = state.activeWorkout ? `
+        <div class="mb-4 p-3.5 rounded-2xl bg-lime-400/15 border border-lime-400/40 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-lime-400">Trening w toku</div>
+            <div class="text-sm font-bold text-white">${escapeHtml(state.activeWorkout.planName)}</div>
+          </div>
+          <button onclick="switchTab('workout')" class="px-3.5 py-2 rounded-xl bg-lime-400 text-zinc-950 text-xs font-extrabold active:scale-95 transition shrink-0">
+            Wróć →
+          </button>
+        </div>
+      ` : '';
+
+      return `
+        ${activeBanner}
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-white tracking-tight">Twój Plan Treningowy</h2>
+            <p class="text-xs text-zinc-400">Dni treningowe, rozgrzewka oraz zestaw ćwiczeń</p>
+          </div>
+          <button onclick="openPlanModal()" class="px-3.5 py-2.5 rounded-2xl bg-lime-400 text-zinc-950 font-extrabold text-xs flex items-center gap-1.5 shadow-lg shadow-lime-400/15 active:scale-95 transition">
+            <span>+ Nowy dzień</span>
+          </button>
+        </div>
+
+        <div class="space-y-4">
+          ${state.plans.length === 0 ? `
+            <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 text-center">
+              <p class="text-sm text-zinc-400 mb-3">Nie masz jeszcze żadnego dnia treningowego.</p>
+              <button onclick="openPlanModal()" class="px-4 py-2.5 rounded-xl bg-lime-400 text-zinc-950 text-xs font-extrabold">Dodaj pierwszy dzień</button>
+            </div>
+          ` : state.plans.map(plan => `
+            <div class="bg-zinc-900 border border-zinc-800/90 rounded-3xl p-4 shadow-xl space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="font-extrabold text-base text-white leading-snug">${escapeHtml(plan.name)}</h3>
+                  <span class="text-xs text-zinc-400 font-medium">${plan.exercises.length} ${plan.exercises.length === 1 ? 'ćwiczenie' : 'ćwiczeń'}</span>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button onclick="openWarmupProtocolModal('${plan.id}')" class="px-2.5 py-2 rounded-xl bg-lime-400/15 border border-lime-400/30 text-lime-400 text-[11px] font-extrabold active:scale-95" title="Pokaż protokół rozgrzewki">
+                    Rozgrzewka
+                  </button>
+                  <button onclick="openPlanModal('${plan.id}')" class="p-2 rounded-xl bg-zinc-800/80 text-zinc-300 hover:text-white active:scale-95" title="Edytuj nazwę dnia">
+                    ✎
+                  </button>
+                  <button onclick="deletePlan('${plan.id}')" class="p-2 rounded-xl bg-zinc-800/80 text-zinc-400 hover:text-rose-400 active:scale-95" title="Usuń dzień">
+                    ✕
+                  </button>
+                </div>
+              </div>
+
+              <!-- Lista ćwiczeń -->
+              <div class="divide-y divide-zinc-800/80 border-t border-b border-zinc-800/80">
+                ${plan.exercises.length === 0 ? `
+                  <div class="py-4 text-center text-xs text-zinc-500">Brak ćwiczeń w tym dniu. Dodaj pierwsze poniżej.</div>
+                ` : plan.exercises.map((ex, idx) => {
+                  const prev = getPreviousExercisePerformance(plan.id, ex.exerciseId, ex.name);
+                  const lastMax = prev ? getMaxWeight(prev.exercise.sets) : null;
+                  return `
+                    <div class="py-2.5 flex items-center justify-between gap-2">
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5">
+                          <span class="text-[11px] font-extrabold text-lime-400">${idx + 1}.</span>
+                          <span class="text-sm font-bold text-zinc-100 truncate">${escapeHtml(ex.name)}</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 mt-0.5 text-[11px] text-zinc-400">
+                          <span class="px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 font-semibold">${escapeHtml(ex.group)}</span>
+                          <span>${ex.targetSets} serie × ${escapeHtml(ex.targetReps)}</span>
+                          ${lastMax !== null ? `<span class="text-lime-400/90 font-semibold">• Ost.: ${lastMax} kg</span>` : ''}
+                        </div>
+                      </div>
+
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button onclick="movePlanExercise('${plan.id}', ${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-zinc-800/70 text-zinc-300 disabled:opacity-30 active:scale-90">▲</button>
+                        <button onclick="movePlanExercise('${plan.id}', ${idx}, 1)" ${idx === plan.exercises.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-zinc-800/70 text-zinc-300 disabled:opacity-30 active:scale-90">▼</button>
+                        <button onclick="openPlanExerciseModal('${plan.id}', '${ex.id}')" class="p-1.5 rounded-lg bg-zinc-800/70 text-zinc-300 active:scale-90">✎</button>
+                        <button onclick="removePlanExercise('${plan.id}', '${ex.id}')" class="p-1.5 rounded-lg bg-zinc-800/70 text-rose-400 active:scale-90">✕</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <!-- Akcje dnia -->
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button onclick="openPlanExerciseModal('${plan.id}')" class="py-3 px-3 rounded-2xl bg-zinc-800 hover:bg-zinc-750 text-zinc-100 text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                  <span>+ Dodaj ćwiczenie</span>
+                </button>
+                <button onclick="startWorkout('${plan.id}')" class="py-3 px-3 rounded-2xl bg-lime-400 text-zinc-950 text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-lg shadow-lime-400/15 active:scale-95 transition">
+                  <span>▶ Rozpocznij trening</span>
+                </button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function openPlanModal(planId = null) {
+      const plan = planId ? state.plans.find(p => p.id === planId) : null;
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-white">${plan ? 'Edytuj dzień treningowy' : 'Nowy dzień treningowy'}</h3>
+            <button onclick="closeModal()" class="p-2 rounded-xl bg-zinc-800 text-zinc-400">✕</button>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1.5">Nazwa dnia (np. Dzień 4 • Góra ciała)</label>
+            <input id="plan-name-input" type="text" value="${plan ? escapeHtml(plan.name) : ''}" placeholder="np. Dzień 4 • UPPER" class="w-full bg-zinc-950 border border-zinc-800 rounded-2xl px-4 py-3 text-sm font-bold text-white focus:outline-none focus:border-lime-400" />
+          </div>
+          <button onclick="savePlanModal('${plan ? plan.id : ''}')" class="w-full py-3.5 rounded-2xl bg-lime-400 text-zinc-950 font-extrabold text-sm">
+            ${plan ? 'Zapisz zmiany' : 'Utwórz dzień'}
+          </button>
+        </div>
+      `);
+      setTimeout(() => document.getElementById('plan-name-input')?.focus(), 100);
+    }
+
+    function savePlanModal(planId) {
+      const name = document.getElementById('plan-name-input').value.trim();
+      if (!name) {
+        showToast('Podaj nazwę dnia treningowego', 'error');
+        return;
+      }
+      if (planId) {
+        const p = state.plans.find(item => item.id === planId);
+        if (p) p.name = name;
+        showToast('Zaktualizowano nazwę dnia');
+      } else {
+        state.plans.push({ id: 'plan_' + Date.now(), name, exercises: [] });
+        showToast('Dodano nowy dzień treningowy');
+      }
+      saveState();
+      closeModal();
+      render();
+    }
+
+    function deletePlan(planId) {
+      state.plans = state.plans.filter(p => p.id !== planId);
+      saveState();
+      render();
+      showToast('Usunięto dzień treningowy');
+    }
+
+    function movePlanExercise(planId, idx, delta) {
+      const plan = state.plans.find(p => p.id === planId);
+      if (!plan) return;
+      const target = idx + delta;
+      if (target < 0 || target >= plan.exercises.length) return;
+      const [moved] = plan.exercises.splice(idx, 1);
+      plan.exercises.splice(target, 0, moved);
+      saveState();
+      render();
+    }
+
+    function removePlanExercise(planId, planExId) {
+      const plan = state.plans.find(p => p.id === planId);
+      if (!plan) return;
+      plan.exercises = plan.exercises.filter(e => e.id !== planExId);
+      saveState();
+      render();
+      showToast('Usunięto ćwiczenie z planu');
+    }
+
+    let modalGroupFilter = 'Wszystkie';
+
+    function openPlanExerciseModal(planId, planExId = null) {
+      const plan = state.plans.find(p => p.id === planId);
+      if (!plan) return;
+      const existing = planExId ? plan.exercises.find(e => e.id === planExId) : null;
+      const groups = ['Wszystkie', 'Klatka piersiowa', 'Plecy', 'Barki', 'Biceps', 'Triceps', 'Nogi', 'Core'];
+      const filtered = state.exerciseLibrary.filter(e => modalGroupFilter === 'Wszystkie' || e.group === modalGroupFilter);
+
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-white">${existing ? 'Edytuj ćwiczenie' : 'Dodaj ćwiczenie do planu'}</h3>
+            <button onclick="closeModal()" class="p-2 rounded-xl bg-zinc-800 text-zinc-400">✕</button>
+          </div>
+
+          <div class="flex gap-1.5 overflow-x-auto pb-1">
+            ${groups.map(g => `
+              <button type="button" onclick="modalGroupFilter='${g}'; openPlanExerciseModal('${planId}', '${planExId || ''}')" class="shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-extrabold ${modalGroupFilter === g ? 'bg-lime-400 text-zinc-950' : 'bg-zinc-950 text-zinc-300 border border-zinc-800'}">
+                ${g}
+              </button>
+            `).join('')}
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Wybierz z bazy (${filtered.length})</label>
+            <select id="pe-select" class="w-full bg-zinc-950 border border-zinc-800 rounded-2xl px-3.5 py-3 text-xs font-bold text-white">
+              ${filtered.map(ex => `<option value="${ex.id}" ${existing && existing.exerciseId === ex.id ? 'selected' : ''}>${escapeHtml(ex.name)} (${ex.group})</option>`).join('')}
+              <option value="__custom__">+ Wpisz własne ćwiczenie poniżej</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-zinc-400 mb-1">Lub własna nazwa</label>
+              <input id="pe-custom-name" type="text" value="${existing ? escapeHtml(existing.name) : ''}" placeholder="Opcjonalnie własna nazwa" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-zinc-400 mb-1">Partia mięśniowa</label>
+              <select id="pe-custom-group" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white">
+                ${groups.slice(1).map(g => `<option value="${g}" ${existing && existing.group === g ? 'selected' : ''}>${g}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-zinc-400 mb-1">Liczba serii</label>
+              <input id="pe-sets" type="number" min="1" max="10" value="${existing ? existing.targetSets : 3}" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm font-extrabold text-white text-center" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-zinc-400 mb-1">Zakres powtórzeń</label>
+              <input id="pe-reps" type="text" value="${existing ? escapeHtml(existing.targetReps) : '8-12'}" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm font-extrabold text-white text-center" />
+            </div>
+          </div>
+
+          <button onclick="savePlanExerciseModal('${planId}', '${planExId || ''}')" class="w-full py-3.5 rounded-2xl bg-lime-400 text-zinc-950 font-extrabold text-sm">
+            ${existing ? 'Zapisz zmiany' : 'Dodaj do dnia'}
+          </button>
+        </div>
+      `);
+    }
+
+    function savePlanExerciseModal(planId, planExId) {
+      const plan = state.plans.find(p => p.id === planId);
+      if (!plan) return;
+      const selId = document.getElementById('pe-select').value;
+      const customName = document.getElementById('pe-custom-name').value.trim();
+      const customGroup = document.getElementById('pe-custom-group').value;
+      const targetSets = Math.min(10, Math.max(1, parseInt(document.getElementById('pe-sets').value, 10) || 3));
+      const targetReps = document.getElementById('pe-reps').value.trim() || '8-12';
+
+      let exerciseId = selId;
+      let name = customName;
+      let group = customGroup;
+
+      if (selId !== '__custom__' && !customName) {
+        const found = state.exerciseLibrary.find(e => e.id === selId);
+        if (found) {
+          exerciseId = found.id;
+          name = found.name;
+          group = found.group;
+        }
+      } else if (customName) {
+        exerciseId = 'ex_custom_' + Date.now();
+        if (!state.exerciseLibrary.some(e => e.name.toLowerCase() === customName.toLowerCase())) {
+          state.exerciseLibrary.push({ id: exerciseId, name: customName, group: customGroup });
+        }
+      }
+
+      if (!name) {
+        showToast('Wybierz lub wpisz nazwę ćwiczenia', 'error');
+        return;
+      }
+
+      if (planExId) {
+        const item = plan.exercises.find(e => e.id === planExId);
+        if (item) {
+          item.exerciseId = exerciseId;
+          item.name = name;
+          item.group = group;
+          item.targetSets = targetSets;
+          item.targetReps = targetReps;
+        }
+        showToast('Zaktualizowano ćwiczenie');
+      } else {
+        plan.exercises.push({
+          id: 'pe_' + Date.now(),
+          exerciseId,
+          name,
+          group,
+          targetSets,
+          targetReps
+        });
+        showToast('Dodano ćwiczenie do planu');
+      }
+
+      saveState();
+      closeModal();
+      render();
+    }
+
+    /**
+     * =========================================================================
+     * ZAKŁADKA 2: AKTYWNY TRENING + ROZGRZEWKA MICHAELA BOYLE'A
+     * =========================================================================
+     */
+    function startWorkout(planId) {
+      const plan = state.plans.find(p => p.id === planId);
+      if (!plan) return;
+      if (plan.exercises.length === 0) {
+        showToast('Najpierw dodaj ćwiczenia do tego dnia!', 'error');
+        return;
+      }
+
+      state.activeWorkout = {
+        id: 'w_' + Date.now(),
+        planId: plan.id,
+        planName: plan.name,
+        startedAt: Date.now(),
+        exercises: plan.exercises.map(ex => {
+          const prev = getPreviousExercisePerformance(plan.id, ex.exerciseId, ex.name);
+          const prevSets = prev ? prev.exercise.sets : [];
+          const count = Math.max(1, ex.targetSets || 3);
+          const sets = [];
+          for (let i = 0; i < count; i++) {
+            const ref = prevSets[i] || prevSets[prevSets.length - 1] || { weight: 20, reps: 10 };
+            sets.push({
+              weight: ref.weight,
+              reps: ref.reps,
+              done: false
+            });
+          }
+          return {
+            exerciseId: ex.exerciseId,
+            name: ex.name,
+            group: ex.group,
+            targetReps: ex.targetReps,
+            sets
+          };
+        })
+      };
+
+      state.currentTab = 'workout';
+      saveState();
+      render();
+      startWorkoutClock();
+      showToast(`Rozpoczęto: ${plan.name}`);
+    }
+
+    function startWorkoutClock() {
+      if (state.workoutClockInterval) clearInterval(state.workoutClockInterval);
+      state.workoutClockInterval = setInterval(() => {
+        const clockEl = document.getElementById('live-workout-clock');
+        if (clockEl && state.activeWorkout) {
+          const elapsedSec = Math.floor((Date.now() - state.activeWorkout.startedAt) / 1000);
+          clockEl.textContent = formatMMSS(elapsedSec);
+        }
+      }, 1000);
+    }
+
+    function adjustSetValue(exIdx, setIdx, field, delta) {
+      if (!state.activeWorkout) return;
+      const s = state.activeWorkout.exercises[exIdx].sets[setIdx];
+      const next = Math.max(0, Math.round(((parseFloat(s[field]) || 0) + delta) * 10) / 10);
+      s[field] = field === 'reps' ? Math.round(next) : next;
+      saveState();
+      render();
+    }
+
+    function updateSetInput(exIdx, setIdx, field, rawVal) {
+      if (!state.activeWorkout) return;
+      const s = state.activeWorkout.exercises[exIdx].sets[setIdx];
+      const num = Math.max(0, parseFloat(rawVal) || 0);
+      s[field] = field === 'reps' ? Math.round(num) : num;
+      saveState();
+    }
+
+    function toggleSetDone(exIdx, setIdx) {
+      if (!state.activeWorkout) return;
+      const s = state.activeWorkout.exercises[exIdx].sets[setIdx];
+      s.done = !s.done;
+      saveState();
+      render();
+      if (s.done) {
+        startRestTimer(state.restTimer.defaultDuration || 90);
+      }
+    }
+
+    function addSetToActiveExercise(exIdx) {
+      if (!state.activeWorkout) return;
+      const ex = state.activeWorkout.exercises[exIdx];
+      const last = ex.sets[ex.sets.length - 1] || { weight: 20, reps: 10 };
+      ex.sets.push({ weight: last.weight, reps: last.reps, done: false });
+      saveState();
+      render();
+    }
+
+    function removeSetFromActiveExercise(exIdx, setIdx) {
+      if (!state.activeWorkout) return;
+      const ex = state.activeWorkout.exercises[exIdx];
+      if (ex.sets.length <= 1) return;
+      ex.sets.splice(setIdx, 1);
+      saveState();
+      render();
+    }
+
+    function moveActiveWorkoutExercise(exIdx, delta) {
+      if (!state.activeWorkout) return;
+      const list = state.activeWorkout.exercises;
+      const target = exIdx + delta;
+      if (target < 0 || target >= list.length) return;
+      const [moved] = list.splice(exIdx, 1);
+      list.splice(target, 0, moved);
+      saveState();
+      render();
+    }
+
+    function removeActiveWorkoutExercise(exIdx) {
+      if (!state.activeWorkout) return;
+      const removed = state.activeWorkout.exercises[exIdx];
+      if (!removed) return;
+      state.activeWorkout.exercises.splice(exIdx, 1);
+      saveState();
+      render();
+      showToast(`Usunięto z sesji: ${removed.name}`);
+    }
+
+    let activeWorkoutExPicker = {
+      mode: 'swap', // 'swap' | 'add'
+      targetExIdx: null,
+      groupFilter: 'Wszystkie'
+    };
+
+    function openActiveWorkoutExerciseModal(mode = 'swap', targetExIdx = null) {
+      activeWorkoutExPicker.mode = mode;
+      activeWorkoutExPicker.targetExIdx = targetExIdx;
+      renderActiveWorkoutExerciseModal();
+    }
+
+    function setActiveWorkoutPickerGroup(groupName) {
+      activeWorkoutExPicker.groupFilter = groupName;
+      renderActiveWorkoutExerciseModal();
+    }
+
+    function renderActiveWorkoutExerciseModal() {
+      if (!state.activeWorkout) return;
+      const isSwap = activeWorkoutExPicker.mode === 'swap';
+      const currentEx = isSwap ? state.activeWorkout.exercises[activeWorkoutExPicker.targetExIdx] : null;
+      const groups = ['Wszystkie', 'Klatka piersiowa', 'Plecy', 'Barki', 'Biceps', 'Triceps', 'Nogi', 'Core'];
+      const filtered = state.exerciseLibrary.filter(
+        e => activeWorkoutExPicker.groupFilter === 'Wszystkie' || e.group === activeWorkoutExPicker.groupFilter
+      );
+
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-lime-400">
+                ${isSwap ? 'Zastąp ćwiczenie w treningu' : 'Dodaj ćwiczenie do treningu'}
+              </span>
+              <h3 class="text-base font-extrabold text-white mt-0.5">
+                ${isSwap && currentEx ? `Zamień: ${escapeHtml(currentEx.name)}` : 'Wybierz dodatkowe ćwiczenie'}
+              </h3>
+            </div>
+            <button onclick="closeModal()" class="p-2 rounded-xl bg-zinc-800 text-zinc-400">✕</button>
+          </div>
+
+          <div class="flex gap-1.5 overflow-x-auto pb-1">
+            ${groups.map(g => `
+              <button type="button" onclick="setActiveWorkoutPickerGroup('${g}')" class="shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-extrabold ${activeWorkoutExPicker.groupFilter === g ? 'bg-lime-400 text-zinc-950' : 'bg-zinc-950 text-zinc-300 border border-zinc-800'}">
+                ${g}
+              </button>
+            `).join('')}
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-zinc-400 mb-1">Wybierz z bazy (${filtered.length})</label>
+            <select id="aw-ex-select" class="w-full bg-zinc-950 border border-zinc-800 rounded-2xl px-3.5 py-3 text-xs font-bold text-white">
+              ${filtered.map(ex => `<option value="${ex.id}">${escapeHtml(ex.name)} (${ex.group})</option>`).join('')}
+              <option value="__custom__">+ Wpisz własne ćwiczenie poniżej</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-zinc-400 mb-1">Lub własna nazwa</label>
+              <input id="aw-custom-name" type="text" placeholder="Opcjonalnie własna nazwa" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-zinc-400 mb-1">Liczba serii</label>
+              <input id="aw-sets-count" type="number" min="1" max="10" value="${currentEx ? currentEx.sets.length : 3}" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-extrabold text-white text-center" />
+            </div>
+          </div>
+
+          <button onclick="confirmActiveWorkoutExerciseAction()" class="w-full py-3.5 rounded-2xl bg-lime-400 text-zinc-950 font-extrabold text-sm">
+            ${isSwap ? 'Zastąp ćwiczenie' : 'Dodaj do sesji'}
+          </button>
+        </div>
+      `);
+    }
+
+    function confirmActiveWorkoutExerciseAction() {
+      if (!state.activeWorkout) return;
+      const selId = document.getElementById('aw-ex-select').value;
+      const customName = document.getElementById('aw-custom-name').value.trim();
+      const setsCount = Math.min(10, Math.max(1, parseInt(document.getElementById('aw-sets-count').value, 10) || 3));
+
+      let exerciseId = selId;
+      let name = customName;
+      let group = activeWorkoutExPicker.groupFilter !== 'Wszystkie' ? activeWorkoutExPicker.groupFilter : 'Nogi';
+
+      if (selId !== '__custom__' && !customName) {
+        const found = state.exerciseLibrary.find(e => e.id === selId);
+        if (found) {
+          exerciseId = found.id;
+          name = found.name;
+          group = found.group;
+        }
+      } else if (customName) {
+        exerciseId = 'ex_custom_' + Date.now();
+        if (!state.exerciseLibrary.some(e => e.name.toLowerCase() === customName.toLowerCase())) {
+          state.exerciseLibrary.push({ id: exerciseId, name: customName, group });
+        }
+      }
+
+      if (!name) {
+        showToast('Wybierz lub wpisz nazwę ćwiczenia', 'error');
+        return;
+      }
+
+      const prev = getPreviousExercisePerformance(state.activeWorkout.planId, exerciseId, name);
+      const prevSets = prev ? prev.exercise.sets : [];
+      const newSets = [];
+      for (let i = 0; i < setsCount; i++) {
+        const ref = prevSets[i] || prevSets[prevSets.length - 1] || { weight: 20, reps: 10 };
+        newSets.push({ weight: ref.weight, reps: ref.reps, done: false });
+      }
+
+      const newEntry = {
+        exerciseId,
+        name,
+        group,
+        targetReps: '8-12',
+        sets: newSets
+      };
+
+      if (activeWorkoutExPicker.mode === 'swap' && activeWorkoutExPicker.targetExIdx !== null) {
+        state.activeWorkout.exercises[activeWorkoutExPicker.targetExIdx] = newEntry;
+        showToast(`Zastąpiono ćwiczeniem: ${name}`);
+      } else {
+        state.activeWorkout.exercises.push(newEntry);
+        showToast(`Dodano ćwiczenie: ${name}`);
+      }
+
+      saveState();
+      closeModal();
+      render();
+    }
+
+    function finishWorkout() {
+      if (!state.activeWorkout) return;
+      const w = state.activeWorkout;
+      const completedExercises = w.exercises
+        .map(ex => ({
+          exerciseId: ex.exerciseId,
+          name: ex.name,
+          group: ex.group,
+          sets: ex.sets.filter(s => s.done)
+        }))
+        .filter(ex => ex.sets.length > 0);
+
+      if (completedExercises.length === 0) {
+        showToast('Odhacz przynajmniej jedną wykonaną serię!', 'error');
+        return;
+      }
+
+      const durationMin = Math.max(1, Math.round((Date.now() - w.startedAt) / 60000));
+      state.history.unshift({
+        id: w.id,
+        planId: w.planId,
+        planName: w.planName,
+        date: new Date().toISOString(),
+        durationMin,
+        exercises: completedExercises
+      });
+
+      state.activeWorkout = null;
+      if (state.workoutClockInterval) clearInterval(state.workoutClockInterval);
+      stopRestTimer();
+      state.currentTab = 'history';
+      saveState();
+      render();
+      showToast('Trening zapisany w historii!');
+    }
+
+    function discardWorkout() {
+      state.activeWorkout = null;
+      if (state.workoutClockInterval) clearInterval(state.workoutClockInterval);
+      stopRestTimer();
+      saveState();
+      render();
+      showToast('Anulowano bieżący trening');
+    }
+
+    function renderWorkoutTab() {
+      if (!state.activeWorkout) {
+        return `
+          <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 text-center space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-lime-400/15 text-lime-400 flex items-center justify-center mx-auto font-black text-xl">⚡</div>
+            <div>
+              <h2 class="text-base font-extrabold text-white">Brak aktywnej sesji</h2>
+              <p class="text-xs text-zinc-400 mt-1">Wybierz dzień z planu treningowego, aby odpalić rozgrzewkę i zapisywać serie.</p>
+            </div>
+            <div class="space-y-2 text-left">
+              ${state.plans.map(p => `
+                <button onclick="startWorkout('${p.id}')" class="w-full p-3.5 rounded-2xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 flex items-center justify-between transition">
+                  <div>
+                    <div class="text-sm font-extrabold text-white">${escapeHtml(p.name)}</div>
+                    <div class="text-[11px] text-zinc-400">${p.exercises.length} ćwiczeń</div>
+                  </div>
+                  <span class="px-3 py-1.5 rounded-xl bg-lime-400 text-zinc-950 text-xs font-extrabold">Start ▶</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      const w = state.activeWorkout;
+      const elapsedSec = Math.floor((Date.now() - w.startedAt) / 1000);
+      const totalSets = w.exercises.reduce((acc, e) => acc + e.sets.length, 0);
+      const doneSets = w.exercises.reduce((acc, e) => acc + e.sets.filter(s => s.done).length, 0);
+
+      if (!state.warmupChecklist) state.warmupChecklist = {};
+      if (typeof state.warmupExpanded === 'undefined') state.warmupExpanded = true;
+      const warmupData = buildBoyleWarmupForPlan(w);
+      const allWarmupKeys = [
+        ...warmupData.foamRolling.map(i => `${w.planId}_${i.id}`),
+        ...warmupData.mobilityDrills.map(i => `${w.planId}_${i.id}`),
+        ...warmupData.rampSets.map(i => `${w.planId}_${i.id}`)
+      ];
+      const doneWarmupCount = allWarmupKeys.filter(k => state.warmupChecklist[k]).length;
+
+      return `
+        <div class="space-y-4">
+          <!-- Nagłówek aktywnego treningu -->
+          <div class="bg-zinc-900 border border-lime-400/30 rounded-3xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-lime-400">Sesja aktywna</span>
+                  <span id="live-workout-clock" class="px-2 py-0.5 rounded-md bg-zinc-950 text-xs font-mono font-bold text-zinc-300">${formatMMSS(elapsedSec)}</span>
+                </div>
+                <h2 class="text-base font-extrabold text-white mt-0.5">${escapeHtml(w.planName)}</h2>
+              </div>
+              <span class="px-2.5 py-1 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-extrabold text-lime-400">
+                ${doneSets}/${totalSets} serii
+              </span>
+            </div>
+
+            <!-- Szybki pasek stopera przerwy -->
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-zinc-800/80">
+              <span class="text-[11px] text-zinc-400 font-medium">Stoper przerwy:</span>
+              <div class="flex items-center gap-1.5">
+                <button onclick="startRestTimer(60)" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 text-xs font-bold text-zinc-200 active:scale-95">60s</button>
+                <button onclick="startRestTimer(90)" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 text-xs font-bold text-lime-400 active:scale-95">90s</button>
+                <button onclick="startRestTimer(120)" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 text-xs font-bold text-zinc-200 active:scale-95">120s</button>
+                <button onclick="startRestTimer(180)" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 text-xs font-bold text-zinc-200 active:scale-95">180s</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ZWIJANA KARTA ROZGRZEWKI („STAW PO STAWIE”) -->
+          <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-4 space-y-3">
+            <div onclick="toggleLiveWarmupBox()" class="cursor-pointer flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="px-2 py-1 rounded-xl bg-lime-400/15 text-lime-400 text-xs font-black">
+                  ${doneWarmupCount}/${allWarmupKeys.length}
+                </span>
+                <div>
+                  <div class="text-xs font-extrabold text-white">Rozgrzewka przed sesją (Staw po stawie)</div>
+                  <div class="text-[11px] text-zinc-400">Rolowanie • Mobilność stawów mobilnych • Serie wstępne</div>
+                </div>
+              </div>
+              <span class="text-xs font-bold text-zinc-400 px-2 py-1 rounded-lg bg-zinc-800 shrink-0">
+                ${state.warmupExpanded ? 'Zwiń ▲' : 'Rozwiń ▼'}
+              </span>
+            </div>
+
+            ${state.warmupExpanded ? `
+              <div class="pt-2 border-t border-zinc-800/80">
+                ${renderBoyleWarmupStepsHtml(w.planId, warmupData)}
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Karty poszczególnych ćwiczeń -->
+          ${w.exercises.map((ex, exIdx) => {
+            const prev = getPreviousExercisePerformance(w.planId, ex.exerciseId, ex.name);
+            const prevSummary = prev
+              ? prev.exercise.sets.map(s => `${s.weight}×${s.reps}`).join(', ')
+              : null;
+
+            return `
+              <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-4 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-sm font-extrabold text-white">${exIdx + 1}. ${escapeHtml(ex.name)}</div>
+                    <div class="text-[11px] text-zinc-400 mt-0.5">
+                      Cel: ${ex.sets.length} × ${escapeHtml(ex.targetReps)}
+                      ${prevSummary ? `<span class="text-lime-400/90 block sm:inline sm:ml-2">• Ostatnio: ${escapeHtml(prevSummary)}</span>` : ''}
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button onclick="moveActiveWorkoutExercise(${exIdx}, -1)" ${exIdx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-zinc-800 text-zinc-300 disabled:opacity-30 active:scale-90 text-xs" title="Przesuń wyżej">▲</button>
+                    <button onclick="moveActiveWorkoutExercise(${exIdx}, 1)" ${exIdx === w.exercises.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-zinc-800 text-zinc-300 disabled:opacity-30 active:scale-90 text-xs" title="Przesuń niżej">▼</button>
+                    <button onclick="openActiveWorkoutExerciseModal('swap', ${exIdx})" class="px-2 py-1.5 rounded-lg bg-zinc-800 text-lime-400 text-[11px] font-extrabold active:scale-90" title="Zastąp innym ćwiczeniem">Zamień ⇄</button>
+                    <button onclick="removeActiveWorkoutExercise(${exIdx})" class="p-1.5 rounded-lg bg-zinc-800 text-zinc-400 hover:text-rose-400 active:scale-90 text-xs" title="Usuń ćwiczenie z treningu">✕</button>
+                  </div>
+                </div>
+
+                <div class="space-y-2">
+                  ${ex.sets.map((s, sIdx) => `
+                    <div class="grid grid-cols-12 gap-1.5 items-center p-2 rounded-2xl border ${s.done ? 'bg-lime-400/10 border-lime-400/40' : 'bg-zinc-950 border-zinc-800'}">
+                      <div class="col-span-2 flex flex-col items-center justify-center">
+                        <span class="text-xs font-black ${s.done ? 'text-lime-400' : 'text-zinc-400'}">#${sIdx + 1}</span>
+                        ${ex.sets.length > 1 ? `
+                          <button onclick="removeSetFromActiveExercise(${exIdx}, ${sIdx})" class="text-[10px] text-zinc-600 hover:text-rose-400 mt-0.5 leading-none">usuń</button>
+                        ` : ''}
+                      </div>
+
+                      <div class="col-span-4 flex items-center bg-zinc-900 rounded-xl border border-zinc-800">
+                        <button onclick="adjustSetValue(${exIdx}, ${sIdx}, 'weight', -2.5)" class="w-7 h-9 text-zinc-400 font-bold">−</button>
+                        <input type="number" step="0.5" value="${s.weight}" onchange="updateSetInput(${exIdx}, ${sIdx}, 'weight', this.value)" class="w-full bg-transparent text-center text-xs font-extrabold text-white focus:outline-none" />
+                        <button onclick="adjustSetValue(${exIdx}, ${sIdx}, 'weight', 2.5)" class="w-7 h-9 text-zinc-400 font-bold">+</button>
+                      </div>
+
+                      <div class="col-span-4 flex items-center bg-zinc-900 rounded-xl border border-zinc-800">
+                        <button onclick="adjustSetValue(${exIdx}, ${sIdx}, 'reps', -1)" class="w-7 h-9 text-zinc-400 font-bold">−</button>
+                        <input type="number" value="${s.reps}" onchange="updateSetInput(${exIdx}, ${sIdx}, 'reps', this.value)" class="w-full bg-transparent text-center text-xs font-extrabold text-white focus:outline-none" />
+                        <button onclick="adjustSetValue(${exIdx}, ${sIdx}, 'reps', 1)" class="w-7 h-9 text-zinc-400 font-bold">+</button>
+                      </div>
+
+                      <div class="col-span-2 flex justify-center">
+                        <button onclick="toggleSetDone(${exIdx}, ${sIdx})" class="w-10 h-9 rounded-xl font-black text-sm flex items-center justify-center transition ${s.done ? 'bg-lime-400 text-zinc-950' : 'bg-zinc-800 text-zinc-500'}">
+                          ✓
+                        </button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <button onclick="addSetToActiveExercise(${exIdx})" class="w-full py-2 rounded-xl bg-zinc-950 border border-dashed border-zinc-800 text-xs font-bold text-zinc-400 hover:text-lime-400 transition">
+                  + Dodaj serię
+                </button>
+              </div>
+            `;
+          }).join('')}
+
+          <button onclick="openActiveWorkoutExerciseModal('add')" class="w-full py-3.5 rounded-2xl bg-zinc-900 hover:bg-zinc-800 border border-dashed border-lime-400/40 text-xs font-extrabold text-lime-400 transition">
+            + Dodaj kolejne ćwiczenie do tej sesji
+          </button>
+
+          <div class="grid grid-cols-3 gap-2 pt-2">
+            <button onclick="discardWorkout()" class="col-span-1 py-4 rounded-2xl bg-zinc-900 border border-zinc-800 text-rose-400 font-extrabold text-xs">
+              Anuluj
+            </button>
+            <button onclick="finishWorkout()" class="col-span-2 py-4 rounded-2xl bg-lime-400 text-zinc-950 font-black text-sm shadow-lg shadow-lime-400/20">
+              Zakończ i zapisz trening
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * STOPER PRZERWY
+     * =========================================================================
+     */
+    function startRestTimer(seconds) {
+      stopRestTimer();
+      state.restTimer.defaultDuration = seconds;
+      state.restTimer.remainingSec = seconds;
+      state.restTimer.active = true;
+      updateTimerPillUI();
+
+      state.restTimer.intervalId = setInterval(() => {
+        state.restTimer.remainingSec -= 1;
+        updateTimerPillUI();
+        if (state.restTimer.remainingSec <= 0) {
+          stopRestTimer();
+          showToast('Koniec przerwy — czas na kolejną serię!');
+        }
+      }, 1000);
+    }
+
+    function stopRestTimer() {
+      if (state.restTimer.intervalId) {
+        clearInterval(state.restTimer.intervalId);
+        state.restTimer.intervalId = null;
+      }
+      state.restTimer.active = false;
+      state.restTimer.remainingSec = 0;
+      updateTimerPillUI();
+    }
+
+    function updateTimerPillUI() {
+      const pill = document.getElementById('header-timer-pill');
+      const txt = document.getElementById('header-timer-text');
+      if (!pill || !txt) return;
+      if (state.restTimer.active) {
+        pill.classList.remove('hidden');
+        pill.classList.add('flex');
+        txt.textContent = formatMMSS(state.restTimer.remainingSec);
+      } else {
+        pill.classList.add('hidden');
+        pill.classList.remove('flex');
+      }
+    }
+
+    function openTimerModal() {
+      openModal(`
+        <div class="space-y-4 text-center">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-white">Stoper przerwy</h3>
+            <button onclick="closeModal()" class="p-2 rounded-xl bg-zinc-800 text-zinc-400">✕</button>
+          </div>
+          <div class="text-4xl font-black font-mono text-lime-400 py-3">${formatMMSS(state.restTimer.remainingSec)}</div>
+          <div class="grid grid-cols-4 gap-2">
+            <button onclick="startRestTimer(60); closeModal()" class="py-2.5 rounded-xl bg-zinc-800 text-xs font-extrabold">60s</button>
+            <button onclick="startRestTimer(90); closeModal()" class="py-2.5 rounded-xl bg-zinc-800 text-xs font-extrabold text-lime-400">90s</button>
+            <button onclick="startRestTimer(120); closeModal()" class="py-2.5 rounded-xl bg-zinc-800 text-xs font-extrabold">120s</button>
+            <button onclick="startRestTimer(180); closeModal()" class="py-2.5 rounded-xl bg-zinc-800 text-xs font-extrabold">180s</button>
+          </div>
+          <button onclick="stopRestTimer(); closeModal()" class="w-full py-3 rounded-2xl bg-rose-500/20 text-rose-300 text-xs font-extrabold">Wyłącz stoper</button>
+        </div>
+      `);
+    }
+
+    /**
+     * =========================================================================
+     * ZAKŁADKA 3: HISTORIA TRENINGÓW
+     * =========================================================================
+     */
+    function deleteHistoryWorkout(workoutId) {
+      state.history = state.history.filter(w => w.id !== workoutId);
+      saveState();
+      render();
+      showToast('Usunięto wpis z historii');
+    }
+
+    function renderHistoryTab() {
+      const sorted = [...state.history].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      return `
+        <div class="space-y-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-white tracking-tight">Historia Treningów</h2>
+            <p class="text-xs text-zinc-400">Zapisane sesje (${sorted.length})</p>
+          </div>
+
+          ${sorted.length === 0 ? `
+            <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 text-center text-xs text-zinc-500">
+              Brak zapisanych treningów. Ukończ pierwszą sesję, aby pojawiła się tutaj.
+            </div>
+          ` : sorted.map(w => {
+            const totalVol = w.exercises.reduce((sum, ex) => sum + calcVolume(ex.sets), 0);
+            return `
+              <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-4 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="text-[11px] font-bold text-lime-400">${formatDatePL(w.date)} • ${w.durationMin || 55} min</div>
+                    <h3 class="text-sm font-extrabold text-white mt-0.5">${escapeHtml(w.planName)}</h3>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-1 rounded-xl bg-zinc-950 border border-zinc-800 text-[11px] font-extrabold text-zinc-300">
+                      ${Math.round(totalVol)} kg obj.
+                    </span>
+                    <button onclick="deleteHistoryWorkout('${w.id}')" class="p-1.5 rounded-lg bg-zinc-800 text-zinc-400 hover:text-rose-400 text-xs">✕</button>
+                  </div>
+                </div>
+
+                <div class="space-y-2 pt-2 border-t border-zinc-800/80">
+                  ${w.exercises.map(ex => `
+                    <div>
+                      <div class="text-xs font-bold text-zinc-200">${escapeHtml(ex.name)}</div>
+                      <div class="flex flex-wrap gap-1.5 mt-1">
+                        ${ex.sets.map((s, idx) => `
+                          <span class="px-2 py-0.5 rounded-lg bg-zinc-950 border border-zinc-800 text-[11px] text-zinc-300">
+                            #${idx + 1}: <strong class="text-lime-400">${s.weight} kg</strong> × ${s.reps}
+                          </span>
+                        `).join('')}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * ZAKŁADKA 4: PROGRES SIŁOWY
+     * =========================================================================
+     */
+    function selectProgressPlan(planId) {
+      state.selectedProgressPlanId = planId;
+      saveState();
+      render();
+    }
+
+    function renderProgressTab() {
+      const selectedPlan = state.plans.find(p => p.id === state.selectedProgressPlanId) || state.plans[0];
+      if (!selectedPlan) {
+        return `<div class="text-xs text-zinc-500 text-center py-8">Dodaj plan treningowy, aby śledzić progres.</div>`;
+      }
+
+      return `
+        <div class="space-y-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-white tracking-tight">Progres Siłowy</h2>
+            <p class="text-xs text-zinc-400">Porównanie ciężaru maksymalnego oraz objętości w Twoich ćwiczeniach</p>
+          </div>
+
+          <div class="flex gap-1.5 overflow-x-auto pb-1">
+            ${state.plans.map(p => `
+              <button onclick="selectProgressPlan('${p.id}')" class="shrink-0 px-3.5 py-2 rounded-2xl text-xs font-extrabold border transition ${p.id === selectedPlan.id ? 'bg-lime-400 text-zinc-950 border-lime-400' : 'bg-zinc-900 text-zinc-300 border-zinc-800'}">
+                ${escapeHtml(p.name)}
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="space-y-3">
+            ${selectedPlan.exercises.map(ex => {
+              const entries = [];
+              const chronological = [...state.history].sort((a, b) => new Date(a.date) - new Date(b.date));
+              chronological.forEach(w => {
+                const found = w.exercises.find(item => item.exerciseId === ex.exerciseId || item.name === ex.name);
+                if (found && found.sets.length > 0) {
+                  entries.push({
+                    date: formatDatePL(w.date),
+                    maxW: getMaxWeight(found.sets),
+                    vol: calcVolume(found.sets)
+                  });
+                }
+              });
+
+              const latest = entries[entries.length - 1] || null;
+              const first = entries[0] || null;
+              const diff = latest && first ? Math.round((latest.maxW - first.maxW) * 10) / 10 : 0;
+
+              return `
+                <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-4 space-y-2.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="text-sm font-extrabold text-white">${escapeHtml(ex.name)}</div>
+                      <div class="text-[11px] text-zinc-400">${escapeHtml(ex.group)} • ${entries.length} pomiarów</div>
+                    </div>
+                    ${latest ? `
+                      <div class="text-right">
+                        <div class="text-sm font-black text-lime-400">${latest.maxW} kg</div>
+                        ${entries.length > 1 ? `
+                          <div class="text-[10px] font-bold ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+                            ${diff >= 0 ? `+${diff}` : diff} kg od startu
+                          </div>
+                        ` : ''}
+                      </div>
+                    ` : `<span class="text-[11px] text-zinc-500">Brak danych</span>`}
+                  </div>
+
+                  ${entries.length > 0 ? `
+                    <div class="flex gap-1.5 overflow-x-auto pt-1">
+                      ${entries.slice(-5).map(pt => `
+                        <div class="shrink-0 px-2.5 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 text-center">
+                          <div class="text-[10px] text-zinc-500">${pt.date}</div>
+                          <div class="text-xs font-extrabold text-white mt-0.5">${pt.maxW} kg</div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * KOPIA ZAPASOWA I RESET DANYCH
+     * =========================================================================
+     */
+    function exportProfileBackup() {
+      try {
+        const activeProf = getActiveProfileObj();
+        const payload = {
+          app: 'GymTrack PL',
+          exportedAt: new Date().toISOString(),
+          profile: activeProf,
+          data: {
+            exerciseLibrary: state.exerciseLibrary,
+            plans: state.plans,
+            history: state.history,
+            selectedProgressPlanId: state.selectedProgressPlanId,
+            warmupChecklist: state.warmupChecklist || {},
+            restTimer: { defaultDuration: state.restTimer.defaultDuration }
+          }
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const safeName = activeProf.name.toLowerCase().replace(/[^a-z0-9]+/gi, '_');
+        a.href = url;
+        a.download = `gymtrack_${safeName}_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`Pobrano kopię zapasową (${activeProf.name})`);
+      } catch (e) {
+        showToast('Nie udało się wygenerować pliku kopii', 'error');
+      }
+    }
+
+    function importProfileBackup(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const importedData = parsed.data || parsed;
+          if (!importedData || !Array.isArray(importedData.plans)) {
+            showToast('Nieprawidłowy format pliku kopii', 'error');
+            return;
+          }
+          state.exerciseLibrary = importedData.exerciseLibrary || state.exerciseLibrary;
+          state.plans = importedData.plans;
+          state.history = Array.isArray(importedData.history) ? importedData.history : [];
+          state.selectedProgressPlanId = importedData.selectedProgressPlanId || (state.plans[0] && state.plans[0].id);
+          state.warmupChecklist = importedData.warmupChecklist || {};
+          saveState();
+          closeModal();
+          render();
+          showToast('Wczytano kopię zapasową profilu!');
+        } catch (err) {
+          showToast('Błąd odczytu pliku JSON', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function openBackupModal() {
+      const activeProf = getActiveProfileObj();
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-extrabold text-white">Kopia zapasowa i ustawienia</h3>
+              <p class="text-[11px] text-zinc-400 mt-0.5">Profil: <strong class="text-lime-400">${escapeHtml(activeProf.name)}</strong></p>
+            </div>
+            <button onclick="closeModal()" class="p-2 rounded-xl bg-zinc-800 text-zinc-400">✕</button>
+          </div>
+          <p class="text-xs text-zinc-400 leading-relaxed">
+            Dane zapisują się automatycznie w pamięci przeglądarki na urządzeniu. Możesz dodatkowo pobrać plik kopii zapasowej lub wgrać go na innym telefonie.
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportProfileBackup()" class="py-3 px-3 rounded-2xl bg-lime-400 text-zinc-950 text-xs font-extrabold active:scale-95 transition">
+              ↓ Pobierz kopię (.json)
+            </button>
+            <label class="cursor-pointer py-3 px-3 rounded-2xl bg-zinc-800 hover:bg-zinc-750 text-white text-xs font-extrabold text-center active:scale-95 transition">
+              ↑ Wgraj kopię (.json)
+              <input type="file" accept=".json,application/json" onchange="importProfileBackup(event)" class="hidden" />
+            </label>
+          </div>
+          <button onclick="resetAppToDefault()" class="w-full py-3 rounded-2xl bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-extrabold">
+            Przywróć domyślny plan startowy
+          </button>
+          <button onclick="closeModal()" class="w-full py-3 rounded-2xl bg-zinc-800 text-zinc-200 text-xs font-bold">
+            Zamknij
+          </button>
+        </div>
+      `);
+    }
+
+    function resetAppToDefault() {
+      const activeProf = getActiveProfileObj();
+      state = createDefaultState(activeProf.preset || 'standard');
+      saveState();
+      closeModal();
+      render();
+      showToast('Przywrócono domyślny plan treningowy');
+    }
+
+    /**
+     * =========================================================================
+     * GŁÓWNA PĘTLA RENDEROWANIA
+     * =========================================================================
+     */
+    function render() {
+      const activeProf = getActiveProfileObj();
+      const profNameEl = document.getElementById('header-profile-name');
+      const profDotEl = document.getElementById('header-profile-dot');
+      if (profNameEl && activeProf) profNameEl.textContent = activeProf.name;
+      if (profDotEl && activeProf) {
+        profDotEl.className = `w-2 h-2 rounded-full ${activeProf.color === 'pink' ? 'bg-pink-400' : 'bg-lime-400'}`;
+      }
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.getAttribute('data-tab') === state.currentTab;
+        btn.classList.toggle('text-lime-400', isActive);
+        btn.classList.toggle('bg-zinc-900', isActive);
+        btn.classList.toggle('text-zinc-500', !isActive);
+      });
+
+      const dot = document.getElementById('nav-active-dot');
+      if (dot) {
+        dot.classList.toggle('hidden', !state.activeWorkout);
+      }
+
+      const mainEl = document.getElementById('app-main');
+      if (!mainEl) return;
+
+      if (state.currentTab === 'plans') mainEl.innerHTML = renderPlansTab();
+      else if (state.currentTab === 'workout') mainEl.innerHTML = renderWorkoutTab();
+      else if (state.currentTab === 'history') mainEl.innerHTML = renderHistoryTab();
+      else mainEl.innerHTML = renderProgressTab();
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>

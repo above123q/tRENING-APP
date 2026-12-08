@@ -146,6 +146,72 @@
     const PROFILES_META_KEY = 'gymtrack_pl_profiles_v1';
     const STORAGE_KEY_PREFIX = 'gymtrack_pl_profile_data_';
     const LEGACY_STORAGE_KEY = 'gymtrack_pl_state_v2';
+    const AUTOBACKUP_PREFIX = 'gymtrack_pl_autobackup_';
+    const AUTOBACKUP_MAX = 3;
+    const AUTOBACKUP_MIN_GAP_MS = 10 * 60 * 1000; // nie częściej niż raz na 10 minut
+    // Numer wersji zapisywanych danych — służy do bezpiecznych aktualizacji w przyszłości,
+    // bez kasowania historii treningów i planów.
+    const SCHEMA_VERSION = 1;
+
+    /**
+     * =========================================================================
+     * AUTOMATYCZNE KOPIE ZAPASOWE (ochrona przed utratą danych przy aktualizacji)
+     * =========================================================================
+     * Przed każdym wczytaniem profilu zapisujemy "jak było" (surowy JSON) do
+     * osobnego klucza. Dzięki temu nawet jeśli nowa wersja aplikacji ma błąd
+     * w zapisie danych, zawsze można wrócić do jednej z ostatnich 3 kopii.
+     */
+    function pushAutoBackup(profileId, rawJsonString) {
+      if (!rawJsonString) return;
+      try {
+        const key = AUTOBACKUP_PREFIX + profileId;
+        let list = [];
+        try { list = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { list = []; }
+        if (!Array.isArray(list)) list = [];
+        if (list.length > 0 && list[0].raw === rawJsonString) return;
+        // Ogranicznik częstotliwości: bez niego każda zmiana ciężaru/powtórzeń
+        // w trakcie treningu zajęłaby wszystkie 3 miejsca na kopie w kilka sekund.
+        if (list.length > 0 && Date.now() - new Date(list[0].at).getTime() < AUTOBACKUP_MIN_GAP_MS) return;
+        list.unshift({ at: new Date().toISOString(), raw: rawJsonString });
+        list = list.slice(0, AUTOBACKUP_MAX);
+        localStorage.setItem(key, JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    function getAutoBackups(profileId) {
+      try {
+        const list = JSON.parse(localStorage.getItem(AUTOBACKUP_PREFIX + profileId) || '[]');
+        return Array.isArray(list) ? list : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function restoreAutoBackup(profileId, index) {
+      const list = getAutoBackups(profileId);
+      const entry = list[index];
+      if (!entry) return;
+      const dateStr = `${formatDatePL(entry.at)} ${new Date(entry.at).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;
+      if (!confirm(`Przywrócić kopię z ${dateStr}? Obecne dane tego profilu zostaną zastąpione.`)) return;
+      try {
+        localStorage.setItem(STORAGE_KEY_PREFIX + profileId, entry.raw);
+        closeModal();
+        loadProfileState(getActiveProfileObj());
+        showToast('Przywrócono kopię zapasową');
+      } catch (e) {
+        showToast('Nie udało się przywrócić kopii', 'error');
+      }
+    }
+
+    // Miejsce na przyszłe migracje struktury danych — na razie nie ma nic do zmiany,
+    // ale dzięki temu kolejne aktualizacje mogą bezpiecznie dopisywać nowe pola
+    // bez kasowania zapisanych treningów, planów i historii.
+    function migrateParsedData(parsed) {
+      if (!parsed || typeof parsed !== 'object') return parsed;
+      // parsed.schemaVersion mówi, z jakiej wersji aplikacji pochodzą dane.
+      // Przyszłe migracje będą tu dopisywać kroki np. "if (!parsed.schemaVersion) { ... }".
+      return parsed;
+    }
 
     let profilesMeta = {
       activeProfileId: 'prof_me',
@@ -335,7 +401,7 @@
           raw = localStorage.getItem(LEGACY_STORAGE_KEY);
         }
         if (raw) {
-          const parsed = JSON.parse(raw);
+          const parsed = migrateParsedData(JSON.parse(raw));
           state = {
             ...createDefaultState(profileObj.preset || 'standard'),
             ...parsed,
@@ -481,7 +547,13 @@
       try {
         const activeProf = getActiveProfileObj();
         const storageKey = STORAGE_KEY_PREFIX + activeProf.id;
+        // Zanim nadpiszemy dane, odkładamy to, co było zapisane, jako automatyczną
+        // kopię — chroni to historię i plany, gdyby jakaś zmiana (np. aktualizacja
+        // aplikacji) miała błąd psujący zapis.
+        const previousRaw = localStorage.getItem(storageKey);
+        if (previousRaw) pushAutoBackup(activeProf.id, previousRaw);
         const toSave = {
+          schemaVersion: SCHEMA_VERSION,
           currentTab: state.currentTab,
           exerciseLibrary: state.exerciseLibrary,
           plans: state.plans,
@@ -1681,6 +1753,7 @@
     }
 
     function openTimerModal() {
+      const presets = [60, 90, 120, 180];
       openModal(`
         <div class="space-y-4 text-center">
           <div class="flex items-center justify-between">
@@ -1689,14 +1762,44 @@
           </div>
           <div class="text-4xl font-black font-mono text-lime-400 py-3">${formatMMSS(state.restTimer.remainingSec)}</div>
           <div class="grid grid-cols-4 gap-2">
-            <button onclick="startRestTimer(60); closeModal()" class="py-2.5 rounded-xl bg-zinc-800 text-xs font-extrabold">60s</button>
-            <button onclick="startRestTimer(90); closeModal()" class="py-2.5 rounded-xl bg-zinc-800 text-xs font-extrabold text-lime-400">90s</button>
-            <button onclick="startRestTimer(120); closeModal()" class="py-2.5 rounded-xl bg-zinc-800 text-xs font-extrabold">120s</button>
-            <button onclick="startRestTimer(180); closeModal()" class="py-2.5 rounded-xl bg-zinc-800 text-xs font-extrabold">180s</button>
+            ${presets.map(s => `
+              <button onclick="startRestTimer(${s}); closeModal()" class="py-2.5 rounded-xl bg-zinc-800 text-xs font-extrabold ${s === state.restTimer.defaultDuration ? 'text-lime-400' : ''}">${s}s</button>
+            `).join('')}
           </div>
+
+          <div class="pt-1 border-t border-zinc-800 space-y-2">
+            <label class="block text-[11px] font-bold text-zinc-400 text-left">Własny czas (sekundy)</label>
+            <div class="flex gap-2">
+              <input id="custom-rest-seconds" type="number" min="5" step="5" value="${state.restTimer.defaultDuration}" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm font-extrabold text-white text-center" />
+              <button onclick="startCustomRestTimer()" class="px-4 py-2.5 rounded-xl bg-lime-400 text-zinc-950 text-xs font-extrabold">Start</button>
+            </div>
+            <button onclick="saveCustomRestAsDefault()" class="w-full py-2 rounded-xl bg-zinc-800 text-zinc-300 text-[11px] font-bold">Zapisz jako domyślny czas przerwy</button>
+          </div>
+
           <button onclick="stopRestTimer(); closeModal()" class="w-full py-3 rounded-2xl bg-rose-500/20 text-rose-300 text-xs font-extrabold">Wyłącz stoper</button>
         </div>
       `);
+    }
+
+    function readCustomRestSeconds() {
+      const el = document.getElementById('custom-rest-seconds');
+      const val = Math.max(5, parseInt(el ? el.value : '', 10) || state.restTimer.defaultDuration || 90);
+      return val;
+    }
+
+    function startCustomRestTimer() {
+      const seconds = readCustomRestSeconds();
+      startRestTimer(seconds);
+      closeModal();
+    }
+
+    // Ustawia domyślny czas przerwy bez odpalania stopera (np. z ekranu ustawień)
+    function saveCustomRestAsDefault() {
+      const seconds = readCustomRestSeconds();
+      state.restTimer.defaultDuration = seconds;
+      saveState();
+      showToast(`Domyślna przerwa ustawiona na ${seconds}s`);
+      closeModal();
     }
 
     /**
@@ -1919,6 +2022,7 @@
 
     function openBackupModal() {
       const activeProf = getActiveProfileObj();
+      const backups = getAutoBackups(activeProf.id);
       openModal(`
         <div class="space-y-4">
           <div class="flex items-center justify-between">
@@ -1928,8 +2032,19 @@
             </div>
             <button onclick="closeModal()" class="p-2 rounded-xl bg-zinc-800 text-zinc-400">✕</button>
           </div>
-          <p class="text-xs text-zinc-400 leading-relaxed">
-            Dane zapisują się automatycznie w pamięci przeglądarki na urządzeniu. Możesz dodatkowo pobrać plik kopii zapasowej lub wgrać go na innym telefonie.
+
+          <!-- Domyślny czas przerwy -->
+          <div class="space-y-1.5">
+            <label class="block text-xs font-bold text-zinc-400">Domyślny czas przerwy między seriami</label>
+            <div class="flex gap-2">
+              <input id="settings-rest-seconds" type="number" min="5" step="5" value="${state.restTimer.defaultDuration}" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm font-extrabold text-white text-center" />
+              <span class="flex items-center text-xs text-zinc-500">sekund</span>
+              <button onclick="saveDefaultRestFromSettings()" class="px-4 py-2.5 rounded-xl bg-lime-400 text-zinc-950 text-xs font-extrabold">Zapisz</button>
+            </div>
+          </div>
+
+          <p class="text-xs text-zinc-400 leading-relaxed pt-1 border-t border-zinc-800">
+            Dane zapisują się automatycznie w pamięci przeglądarki na urządzeniu — aktualizacje aplikacji ich nie kasują. Możesz dodatkowo pobrać plik kopii zapasowej lub wgrać go na innym telefonie.
           </p>
           <div class="grid grid-cols-2 gap-2">
             <button onclick="exportProfileBackup()" class="py-3 px-3 rounded-2xl bg-lime-400 text-zinc-950 text-xs font-extrabold active:scale-95 transition">
@@ -1940,6 +2055,19 @@
               <input type="file" accept=".json,application/json" onchange="importProfileBackup(event)" class="hidden" />
             </label>
           </div>
+
+          ${backups.length > 0 ? `
+            <div class="space-y-1.5 pt-1 border-t border-zinc-800">
+              <label class="block text-xs font-bold text-zinc-400">Automatyczne kopie (ostatnie ${backups.length})</label>
+              ${backups.map((b, idx) => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-zinc-950 border border-zinc-800">
+                  <span class="text-[11px] text-zinc-300">${formatDatePL(b.at)} • ${new Date(b.at).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}</span>
+                  <button onclick="restoreAutoBackup('${activeProf.id}', ${idx})" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 text-[11px] font-extrabold text-lime-400">Przywróć</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+
           <button onclick="resetAppToDefault()" class="w-full py-3 rounded-2xl bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-extrabold">
             Przywróć domyślny plan startowy
           </button>
@@ -1948,6 +2076,15 @@
           </button>
         </div>
       `);
+    }
+
+    function saveDefaultRestFromSettings() {
+      const el = document.getElementById('settings-rest-seconds');
+      const seconds = Math.max(5, parseInt(el ? el.value : '', 10) || 90);
+      state.restTimer.defaultDuration = seconds;
+      saveState();
+      showToast(`Domyślna przerwa ustawiona na ${seconds}s`);
+      openBackupModal();
     }
 
     function resetAppToDefault() {

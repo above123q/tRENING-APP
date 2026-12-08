@@ -150,10 +150,21 @@
     let profilesMeta = {
       activeProfileId: 'prof_me',
       profiles: [
-        { id: 'prof_me', name: 'Mój profil', color: 'lime', preset: 'standard' },
-        { id: 'prof_her', name: 'Dziewczyna', color: 'pink', preset: 'glutes_fbw' }
+        { id: 'prof_me', name: 'Mój profil', color: 'lime', preset: 'standard' }
       ]
     };
+
+    const PROFILE_COLORS = {
+      lime: 'bg-lime-400', pink: 'bg-pink-400', sky: 'bg-sky-400', amber: 'bg-amber-400', violet: 'bg-violet-400'
+    };
+    const PROFILE_PRESETS = [
+      { id: 'standard', label: 'PUSH / PULL / LEGS' },
+      { id: 'glutes_fbw', label: 'Dół + Góra + FBW (nacisk na pośladki)' },
+      { id: 'empty', label: 'Pusty — ułożę sam' }
+    ];
+    function profileDotClass(color) {
+      return PROFILE_COLORS[color] || PROFILE_COLORS.lime;
+    }
 
     const DEFAULT_EXERCISE_LIBRARY = [
       // Klatka piersiowa
@@ -243,7 +254,7 @@
         };
       }
 
-      return {
+      const std = {
         currentTab: 'plans',
         exerciseLibrary: [...DEFAULT_EXERCISE_LIBRARY],
         plans: [
@@ -281,78 +292,7 @@
             ]
           }
         ],
-        history: [
-          {
-            id: 'w_demo_1',
-            planId: 'plan_push',
-            planName: 'Dzień 1 • PUSH (Klata, Barki, Triceps)',
-            date: new Date(now - 7 * dayMs).toISOString(),
-            durationMin: 56,
-            exercises: [
-              {
-                exerciseId: 'ex_bench_flat',
-                name: 'Wyciskanie sztangi na ławce płaskiej',
-                group: 'Klatka piersiowa',
-                sets: [
-                  { weight: 80, reps: 8, done: true },
-                  { weight: 82.5, reps: 7, done: true },
-                  { weight: 82.5, reps: 6, done: true },
-                  { weight: 80, reps: 7, done: true }
-                ]
-              },
-              {
-                exerciseId: 'ex_db_incline',
-                name: 'Wyciskanie hantli na ławce skośnej (+30°)',
-                group: 'Klatka piersiowa',
-                sets: [
-                  { weight: 28, reps: 10, done: true },
-                  { weight: 28, reps: 9, done: true },
-                  { weight: 28, reps: 8, done: true }
-                ]
-              },
-              {
-                exerciseId: 'ex_ohp',
-                name: 'Wyciskanie żołnierskie sztangi stojąc (OHP)',
-                group: 'Barki',
-                sets: [
-                  { weight: 47.5, reps: 8, done: true },
-                  { weight: 47.5, reps: 8, done: true },
-                  { weight: 47.5, reps: 7, done: true }
-                ]
-              }
-            ]
-          },
-          {
-            id: 'w_demo_2',
-            planId: 'plan_legs',
-            planName: 'Dzień 3 • LEGS (Nogi i Core)',
-            date: new Date(now - 3 * dayMs).toISOString(),
-            durationMin: 58,
-            exercises: [
-              {
-                exerciseId: 'ex_squat',
-                name: 'Przysiad ze sztangą na plecach (High-Bar)',
-                group: 'Nogi',
-                sets: [
-                  { weight: 100, reps: 8, done: true },
-                  { weight: 105, reps: 7, done: true },
-                  { weight: 105, reps: 6, done: true },
-                  { weight: 100, reps: 7, done: true }
-                ]
-              },
-              {
-                exerciseId: 'ex_rdl',
-                name: 'Rumuński martwy ciąg ze sztangą (RDL)',
-                group: 'Nogi',
-                sets: [
-                  { weight: 95, reps: 10, done: true },
-                  { weight: 100, reps: 9, done: true },
-                  { weight: 100, reps: 8, done: true }
-                ]
-              }
-            ]
-          }
-        ],
+        history: [],
         activeWorkout: null,
         selectedProgressPlanId: 'plan_push',
         warmupChecklist: {},
@@ -365,6 +305,11 @@
         },
         workoutClockInterval: null
       };
+      if (preset === 'empty') {
+        std.plans = [];
+        std.selectedProgressPlanId = null;
+      }
+      return std;
     }
 
     let state = null;
@@ -442,7 +387,7 @@
           <div class="space-y-2">
             ${profilesMeta.profiles.map(p => {
               const isCurrent = p.id === active.id;
-              const dotColor = p.color === 'pink' ? 'bg-pink-400' : 'bg-lime-400';
+              const dotColor = profileDotClass(p.color);
               return `
                 <div class="p-3 rounded-2xl border flex items-center justify-between gap-2 ${isCurrent ? 'bg-lime-400/10 border-lime-400/50' : 'bg-zinc-950 border-zinc-800'}">
                   <button onclick="switchProfile('${p.id}')" class="flex-1 text-left flex items-center gap-2.5">
@@ -462,10 +407,11 @@
 
           <div class="pt-2 border-t border-zinc-800 space-y-2">
             <label class="block text-xs font-bold text-zinc-400">Dodaj kolejną osobę (np. imię)</label>
-            <div class="flex gap-2">
-              <input id="new-profile-name" type="text" placeholder="np. Kasia" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
-              <button onclick="createNewProfile()" class="px-3.5 py-2 rounded-xl bg-lime-400 text-zinc-950 font-extrabold text-xs">+ Dodaj</button>
-            </div>
+            <input id="new-profile-name" type="text" placeholder="np. Kasia" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+            <select id="new-profile-preset" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white">
+              ${PROFILE_PRESETS.map(pr => `<option value="${pr.id}">Plan startowy: ${pr.label}</option>`).join('')}
+            </select>
+            <button onclick="createNewProfile()" class="w-full px-3.5 py-2.5 rounded-xl bg-lime-400 text-zinc-950 font-extrabold text-xs">+ Dodaj profil</button>
           </div>
         </div>
       `);
@@ -504,11 +450,13 @@
         showToast('Wpisz imię nowego profilu', 'error');
         return;
       }
+      const presetEl = document.getElementById('new-profile-preset');
+      const colorKeys = Object.keys(PROFILE_COLORS);
       const newProf = {
         id: 'prof_' + Date.now(),
         name: val,
-        color: 'pink',
-        preset: 'glutes_fbw'
+        color: colorKeys[profilesMeta.profiles.length % colorKeys.length],
+        preset: presetEl ? presetEl.value : 'standard'
       };
       profilesMeta.profiles.push(newProf);
       saveProfilesMeta();
@@ -1011,6 +959,8 @@
     }
 
     function deletePlan(planId) {
+      const plan = state.plans.find(p => p.id === planId);
+      if (!plan || !confirm(`Usunąć dzień „${plan.name}”? Historia treningów zostanie.`)) return;
       state.plans = state.plans.filter(p => p.id !== planId);
       saveState();
       render();
@@ -1031,6 +981,8 @@
     function removePlanExercise(planId, planExId) {
       const plan = state.plans.find(p => p.id === planId);
       if (!plan) return;
+      const ex = plan.exercises.find(e => e.id === planExId);
+      if (!ex || !confirm(`Usunąć „${ex.name}” z planu?`)) return;
       plan.exercises = plan.exercises.filter(e => e.id !== planExId);
       saveState();
       render();
@@ -1045,6 +997,11 @@
       const existing = planExId ? plan.exercises.find(e => e.id === planExId) : null;
       const groups = ['Wszystkie', 'Klatka piersiowa', 'Plecy', 'Barki', 'Biceps', 'Triceps', 'Nogi', 'Core'];
       const filtered = state.exerciseLibrary.filter(e => modalGroupFilter === 'Wszystkie' || e.group === modalGroupFilter);
+      // Przy edycji bieżące ćwiczenie zawsze jest na liście (nawet przy innym filtrze)
+      if (existing && !filtered.some(e => e.id === existing.exerciseId)) {
+        const inLib = state.exerciseLibrary.find(e => e.id === existing.exerciseId);
+        filtered.unshift(inLib || { id: existing.exerciseId, name: existing.name, group: existing.group });
+      }
 
       openModal(`
         <div class="space-y-4">
@@ -1072,7 +1029,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
               <label class="block text-[11px] font-bold text-zinc-400 mb-1">Lub własna nazwa</label>
-              <input id="pe-custom-name" type="text" value="${existing ? escapeHtml(existing.name) : ''}" placeholder="Opcjonalnie własna nazwa" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+              <input id="pe-custom-name" type="text" value="" placeholder="Opcjonalnie własna nazwa" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
             </div>
             <div>
               <label class="block text-[11px] font-bold text-zinc-400 mb-1">Partia mięśniowa</label>
@@ -1113,16 +1070,27 @@
       let name = customName;
       let group = customGroup;
 
+      const existingItem = planExId ? plan.exercises.find(e => e.id === planExId) : null;
+
       if (selId !== '__custom__' && !customName) {
         const found = state.exerciseLibrary.find(e => e.id === selId);
         if (found) {
           exerciseId = found.id;
           name = found.name;
           group = found.group;
+        } else if (existingItem && existingItem.exerciseId === selId) {
+          exerciseId = existingItem.exerciseId;
+          name = existingItem.name;
+          group = existingItem.group;
         }
       } else if (customName) {
-        exerciseId = 'ex_custom_' + Date.now();
-        if (!state.exerciseLibrary.some(e => e.name.toLowerCase() === customName.toLowerCase())) {
+        const sameName = state.exerciseLibrary.find(e => e.name.toLowerCase() === customName.toLowerCase());
+        if (sameName) {
+          // To samo ćwiczenie co w bazie — zachowaj jego id, żeby progres się sumował
+          exerciseId = sameName.id;
+          name = sameName.name;
+        } else {
+          exerciseId = 'ex_custom_' + Date.now();
           state.exerciseLibrary.push({ id: exerciseId, name: customName, group: customGroup });
         }
       }
@@ -1278,7 +1246,7 @@
     function removeActiveWorkoutExercise(exIdx) {
       if (!state.activeWorkout) return;
       const removed = state.activeWorkout.exercises[exIdx];
-      if (!removed) return;
+      if (!removed || !confirm(`Usunąć „${removed.name}” z tej sesji?`)) return;
       state.activeWorkout.exercises.splice(exIdx, 1);
       saveState();
       render();
@@ -1377,8 +1345,13 @@
           group = found.group;
         }
       } else if (customName) {
-        exerciseId = 'ex_custom_' + Date.now();
-        if (!state.exerciseLibrary.some(e => e.name.toLowerCase() === customName.toLowerCase())) {
+        const sameName = state.exerciseLibrary.find(e => e.name.toLowerCase() === customName.toLowerCase());
+        if (sameName) {
+          exerciseId = sameName.id;
+          name = sameName.name;
+          group = sameName.group;
+        } else {
+          exerciseId = 'ex_custom_' + Date.now();
           state.exerciseLibrary.push({ id: exerciseId, name: customName, group });
         }
       }
@@ -1444,6 +1417,7 @@
         exercises: completedExercises
       });
 
+      clearWarmupForPlan(w.planId);
       state.activeWorkout = null;
       if (state.workoutClockInterval) clearInterval(state.workoutClockInterval);
       stopRestTimer();
@@ -1453,7 +1427,18 @@
       showToast('Trening zapisany w historii!');
     }
 
+    // Po zakończeniu/anulowaniu treningu rozgrzewka danego dnia startuje od zera
+    function clearWarmupForPlan(planId) {
+      if (!state.warmupChecklist || !planId) return;
+      const prefix = planId + '_';
+      Object.keys(state.warmupChecklist).forEach(k => {
+        if (k.startsWith(prefix)) delete state.warmupChecklist[k];
+      });
+    }
+
     function discardWorkout() {
+      if (!confirm('Anulować bieżący trening? Niezapisane serie przepadną.')) return;
+      if (state.activeWorkout) clearWarmupForPlan(state.activeWorkout.planId);
       state.activeWorkout = null;
       if (state.workoutClockInterval) clearInterval(state.workoutClockInterval);
       stopRestTimer();
@@ -1642,18 +1627,33 @@
       stopRestTimer();
       state.restTimer.defaultDuration = seconds;
       state.restTimer.remainingSec = seconds;
+      state.restTimer.endsAt = Date.now() + seconds * 1000;
       state.restTimer.active = true;
       updateTimerPillUI();
-
-      state.restTimer.intervalId = setInterval(() => {
-        state.restTimer.remainingSec -= 1;
-        updateTimerPillUI();
-        if (state.restTimer.remainingSec <= 0) {
-          stopRestTimer();
-          showToast('Koniec przerwy — czas na kolejną serię!');
-        }
-      }, 1000);
+      state.restTimer.intervalId = setInterval(tickRestTimer, 500);
     }
+
+    // Liczy czas od zapisanej godziny końca — działa poprawnie także po zablokowaniu ekranu
+    function tickRestTimer() {
+      if (!state.restTimer.active || !state.restTimer.endsAt) return;
+      state.restTimer.remainingSec = Math.max(0, Math.ceil((state.restTimer.endsAt - Date.now()) / 1000));
+      updateTimerPillUI();
+      if (state.restTimer.remainingSec <= 0) {
+        stopRestTimer();
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        showToast('Koniec przerwy — czas na kolejną serię!');
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && state) {
+        tickRestTimer();
+        const clockEl = document.getElementById('live-workout-clock');
+        if (clockEl && state.activeWorkout) {
+          clockEl.textContent = formatMMSS(Math.floor((Date.now() - state.activeWorkout.startedAt) / 1000));
+        }
+      }
+    });
 
     function stopRestTimer() {
       if (state.restTimer.intervalId) {
@@ -1662,6 +1662,7 @@
       }
       state.restTimer.active = false;
       state.restTimer.remainingSec = 0;
+      state.restTimer.endsAt = null;
       updateTimerPillUI();
     }
 
@@ -1704,6 +1705,7 @@
      * =========================================================================
      */
     function deleteHistoryWorkout(workoutId) {
+      if (!confirm('Usunąć ten trening z historii? Tego nie da się cofnąć.')) return;
       state.history = state.history.filter(w => w.id !== workoutId);
       saveState();
       render();
@@ -1950,11 +1952,14 @@
 
     function resetAppToDefault() {
       const activeProf = getActiveProfileObj();
+      if (!confirm('Przywrócić domyślny plan? Twoje dni treningowe zostaną zastąpione, historia zostaje.')) return;
+      const keptHistory = state.history;
       state = createDefaultState(activeProf.preset || 'standard');
+      state.history = keptHistory;
       saveState();
       closeModal();
       render();
-      showToast('Przywrócono domyślny plan treningowy');
+      showToast('Przywrócono domyślny plan (historia zachowana)');
     }
 
     /**
@@ -1968,7 +1973,7 @@
       const profDotEl = document.getElementById('header-profile-dot');
       if (profNameEl && activeProf) profNameEl.textContent = activeProf.name;
       if (profDotEl && activeProf) {
-        profDotEl.className = `w-2 h-2 rounded-full ${activeProf.color === 'pink' ? 'bg-pink-400' : 'bg-lime-400'}`;
+        profDotEl.className = `w-2 h-2 rounded-full ${profileDotClass(activeProf.color)}`;
       }
 
       document.querySelectorAll('.nav-btn').forEach(btn => {
